@@ -33,9 +33,9 @@ NEEDS_HISTORY = re.compile(
  
     r"d[eé]j[aà]|"
     r"pr[eé]c[eé]dent(?:e|s|es)?|"
-    r"recemment|"
-    r"recurrence|"
-    r"recurrent(?:e|s|es)?"
+    r"r[eé]cemment|"
+    r"r[eé]currence|"
+    r"r[eé]current(?:e|s|es)?"
     r")\b|"
     r"\bINC-?\d+\b",
     re.IGNORECASE
