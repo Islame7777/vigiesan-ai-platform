@@ -15,11 +15,20 @@ REVISION = "1.1"
 ACCESS_GROUPS = ["technicien", "responsable"]
 
 QDRANT_URL = os.getenv("QDRANT_URL", "http://localhost:6333")
-TEXT_COLLECTION = "maintidoc_text"      # vecteurs BGE-M3, 1024 dim
-IMAGE_COLLECTION = "maintidoc_images"   # vecteurs CLIP, 512 dim
+TEXT_COLLECTION = "maintidoc_text"
+IMAGE_COLLECTION = "maintidoc_images"
 
 EMBEDDING_MODEL = "BAAI/bge-m3"
 CLIP_MODEL = "sentence-transformers/clip-ViT-B-32"
 RERANKER_MODEL = "BAAI/bge-reranker-v2-m3"
-OLLAMA_URL = "http://localhost:11434"
+
+OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")
+
+# Agent 1 : génération principale
 LLM_MODEL = "qwen2.5:3b"
+
+# Agent 2 : analyse diagnostique
+DIAGNOSTIC_MODEL = "gemma3:1b"
+
+# Agent 3 : analyse visuelle
+VISION_MODEL = "qwen2.5vl:3b"

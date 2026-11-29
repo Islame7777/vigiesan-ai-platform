@@ -1,6 +1,7 @@
 ﻿import os
 import sys
 import uuid
+import agent
 
 os.environ.setdefault("APPROVAL_SECRET", "secret-de-test-seulement")
 

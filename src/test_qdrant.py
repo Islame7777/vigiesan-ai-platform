@@ -1,5 +1,6 @@
-﻿from qdrant_client import QdrantClient
-from src.config import QDRANT_URL
+﻿
+from qdrant_client import QdrantClient
+from config import QDRANT_URL
 
 
 def test_connection():
@@ -7,18 +8,20 @@ def test_connection():
 
     client = QdrantClient(url=QDRANT_URL)
 
-    collections = client.get_collections()
+    try:
+        collections = client.get_collections()
 
-    print("Connexion Qdrant : OK")
-    print("\nCollections disponibles :")
+        print("Connexion Qdrant : OK")
+        print("\nCollections disponibles :")
 
-    if collections.collections:
-        for collection in collections.collections:
-            print("-", collection.name)
-    else:
-        print("Aucune collection pour le moment.")
+        if collections.collections:
+            for collection in collections.collections:
+                print("-", collection.name)
+        else:
+            print("Aucune collection pour le moment.")
 
-    client.close()
+    finally:
+        client.close()
 
 
 if __name__ == "__main__":
