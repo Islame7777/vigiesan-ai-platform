@@ -27,12 +27,12 @@ VOYANT = re.compile(r"\bvoyants?\b|\bLED\b", re.IGNORECASE)
 NEEDS_HISTORY = re.compile(
     r"\b("
     r"historique|"
-    r"antecedent(?:s)?|"
+    r"ant[eé]c[eé]dent(?:s)?|"
     r"intervention(?:s)?|"
     r"incident(?:s)?|"
  
-    r"deja|"
-    r"precedent(?:e|s|es)?|"
+    r"d[eé]j[aà]|"
+    r"pr[eé]c[eé]dent(?:e|s|es)?|"
     r"recemment|"
     r"recurrence|"
     r"recurrent(?:e|s|es)?"
