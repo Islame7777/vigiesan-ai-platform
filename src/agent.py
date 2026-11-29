@@ -429,6 +429,12 @@ def node_answer(state):
 
         final_status = "answered"
         final_clarification = None
+        # Les preuves MCP sont citees plus bas : on retire l'incertitude
+        # du modele sur l'absence de citation documentaire.
+        out.uncertainties = [
+            u for u in out.uncertainties
+            if "Aucune citation documentaire" not in str(u)
+        ]
 
         final_answer = (
             "Voici l'historique des interventions "
