@@ -14,3 +14,4 @@ rapidocr==3.10.0
 opencv-python-headless==5.1.0.95
 streamlit==1.67.0
 fastapi==0.165.0
+python-telegram-bot==22.8

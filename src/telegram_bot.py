@@ -1,0 +1,68 @@
+"""Bot Telegram : relaie les questions vers l'API VigieSAN.
+Le bot ne cree JAMAIS de ticket : il affiche seulement le brouillon."""
+import os
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+
+import httpx
+from telegram import Update
+from telegram.ext import (Application, CommandHandler, ContextTypes,
+                          MessageHandler, filters)
+
+import config  # noqa: F401  (charge .env)
+
+API_URL = os.environ.get("VIGIESAN_API", "http://localhost:8010")
+TOKEN = os.environ.get("TELEGRAM_TOKEN")
+# Groupe fixe cote serveur : jamais fourni par l'utilisateur Telegram.
+GROUPS = ["technicien"]
+
+
+def format_answer(data):
+    a = data.get("answer") or {}
+    txt = a.get("answer", "(pas de reponse)")
+    cits = a.get("citations", [])
+    if cits:
+        txt += "\n\nSources : " + ", ".join(
+            f"{c['element_id']} (p.{c['page']})" for c in cits)
+    for u in a.get("uncertainties", []):
+        txt += "\nIncertitude : " + str(u)
+    if data.get("ticket_draft"):
+        txt += ("\n\nBrouillon de ticket prepare. Il n'est PAS cree : "
+                "l'approbation se fait dans l'application web.")
+    return txt[:4000]
+
+
+async def start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(
+        "VigieSAN : aide documentaire pour la maintenance SAN. "
+        "Pose ta question. Je ne pilote aucun equipement.")
+
+
+async def on_message(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text("Recherche en cours (1 a 2 minutes)...")
+    try:
+        async with httpx.AsyncClient(timeout=300) as client:
+            r = await client.post(
+                API_URL + "/ask",
+                json={"question": update.message.text,
+                      "user_groups": GROUPS})
+            r.raise_for_status()
+        await update.message.reply_text(format_answer(r.json()))
+    except Exception as e:
+        await update.message.reply_text(
+            "Erreur du service : " + type(e).__name__)
+
+
+def main():
+    if not TOKEN:
+        raise SystemExit("TELEGRAM_TOKEN manquant dans .env")
+    app = Application.builder().token(TOKEN).build()
+    app.add_handler(CommandHandler("start", start))
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, on_message))
+    app.run_polling()
+
+
+if __name__ == "__main__":
+    main()
