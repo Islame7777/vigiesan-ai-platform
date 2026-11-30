@@ -484,6 +484,23 @@ def node_answer(state):
             "n'est etablie par ces seules donnees."
         )
 
+    if WANTS_TICKET.search(state["question"]) and final_status == "answered":
+        _m = ALARM_CODE.search(state["question"])
+        _code = (
+            re.sub(r"^AL[- ]?", "AL-", _m.group(0).upper())
+            if _m else "cette demande"
+        )
+        final_answer = (
+            "Brouillon de ticket prepare pour " + _code + ". "
+            "Verifie-le ci-dessous avant de l'approuver."
+        )
+        if state.get("mcp_open_tickets"):
+            final_answer += (
+                "\n\nEtat verifie par MCP : tickets actuellement ouverts : "
+                + ", ".join(str(t["ticket"]) for t in state["mcp_open_tickets"])
+                + "."
+            )
+
     ans = Answer(
         status=final_status,
         answer=final_answer,
