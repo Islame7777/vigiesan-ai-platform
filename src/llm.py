@@ -19,6 +19,32 @@ class LLMOut(BaseModel):
 VISUAL_MARKER = "OBSERVATIONS VISUELLES DE L'AGENT 3 :"
 
 
+
+import re as _re
+
+_EN_WORDS = _re.compile(
+    r"\b(what|does|do|is|are|how|why|which|who|the|alarm|mean|means|"
+    r"disk|have|has|history|previous|ticket|please)\b",
+    _re.IGNORECASE,
+)
+
+
+def _detect_lang(text):
+    if _re.search(r"[\u0600-\u06FF]", text or ""):
+        return "ar"
+    if len(_EN_WORDS.findall(text or "")) >= 2:
+        return "en"
+    return "fr"
+
+
+def _lang_instruction(text):
+    lang = _detect_lang(text)
+    if lang == "ar":
+        return "LANGUE DE LA REPONSE : ecris la reponse en arabe. Garde les identifiants (AL-01, DIAG-FC-01, FIG-02) tels quels."
+    if lang == "en":
+        return "LANGUE DE LA REPONSE : write the answer in English. Keep identifiers (AL-01, DIAG-FC-01, FIG-02) unchanged."
+    return "LANGUE DE LA REPONSE : francais."
+
 SYSTEM = """Tu es VigieSAN, un assistant DOCUMENTAIRE de maintenance SAN.
 
 REGLES OBLIGATOIRES :
@@ -213,6 +239,7 @@ def ask_llm(question: str, evidence: list[dict]) -> LLMOut:
         "EXTRAITS DOCUMENTAIRES :",
         blocks if blocks else "Aucun extrait documentaire fourni.",
         "",
+        _lang_instruction(question),
         "Reponds en respectant strictement les regles du systeme."
     ])
 
