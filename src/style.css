@@ -1,0 +1,299 @@
+
+/* =================================
+   VIGIESAN — BEIGE MODERNE
+   ================================= */
+
+.stApp {
+    background: #f7f4ed !important;
+    color: #343b35;
+}
+
+/* Fond animé discret */
+.stApp::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(circle at 15% 25%,
+            rgba(190, 204, 174, 0.25), transparent 32%),
+        radial-gradient(circle at 85% 70%,
+            rgba(220, 195, 158, 0.22), transparent 35%),
+        radial-gradient(circle at 60% 10%,
+            rgba(224, 215, 190, 0.30), transparent 30%);
+    background-size: 150% 150%;
+    animation: backgroundMove 28s ease-in-out infinite alternate;
+}
+
+@keyframes backgroundMove {
+    0% {
+        background-position: 0% 0%;
+    }
+    50% {
+        background-position: 100% 50%;
+    }
+    100% {
+        background-position: 30% 100%;
+    }
+}
+
+/* Contenu au-dessus du fond */
+.stApp > header,
+.stApp > div {
+    position: relative;
+    z-index: 1;
+}
+
+.block-container {
+    max-width: 1250px;
+    padding-top: 2rem;
+    padding-bottom: 3rem;
+}
+
+/* Barre latérale */
+section[data-testid="stSidebar"] {
+    background: #eee9de;
+    border-right: 1px solid #e0d8c9;
+}
+
+section[data-testid="stSidebar"] * {
+    color: #424b40;
+}
+
+/* Titres */
+h1, h2, h3 {
+    color: #34443a !important;
+    font-weight: 700 !important;
+}
+
+/* Textes */
+p, label, span {
+    color: #555e53;
+}
+
+/* Champs de saisie */
+.stTextInput input,
+.stTextArea textarea {
+    background: #fffefa !important;
+    color: #343b35 !important;
+    border: 1px solid #ded8ca !important;
+    border-radius: 12px !important;
+}
+
+/* Boutons vert sauge */
+.stButton > button {
+    background: #788b70;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 0.55rem 1.2rem;
+    font-weight: 600;
+    transition: background 0.25s ease, box-shadow 0.25s ease;
+}
+
+.stButton > button:hover {
+    background: #63785c;
+    color: white;
+    box-shadow: 0 4px 12px rgba(99, 120, 92, 0.18);
+}
+
+/* Cartes */
+div[data-testid="stMetric"] {
+    background: rgba(255, 254, 250, 0.9);
+    border: 1px solid #e8e1d4;
+    border-radius: 14px;
+    padding: 16px;
+    box-shadow: 0 4px 15px rgba(80, 70, 50, 0.04);
+}
+
+/* Onglets */
+button[data-baseweb="tab"] {
+    color: #687263;
+}
+
+button[data-baseweb="tab"][aria-selected="true"] {
+    color: #63785c;
+    border-bottom-color: #788b70;
+}
+
+/* Expandeurs */
+div[data-testid="stExpander"] {
+    background: rgba(255, 254, 250, 0.88);
+    border: 1px solid #e5ded1;
+    border-radius: 12px;
+}
+
+/* Tableaux */
+div[data-testid="stTable"] {
+    background: #fffefa;
+    border-radius: 10px;
+}
+
+/* Séparateurs */
+hr {
+    border-color: #e4ddcf;
+}
+
+/* Pied de page */
+footer {
+    visibility: hidden;
+}
+
+/* Respect des préférences de réduction des animations */
+@media (prefers-reduced-motion: reduce) {
+    .stApp::before {
+        animation: none;
+    }
+}
+
+
+/* ===== ACCENTS BURGUNDY ===== */
+
+/* Accent sur les titres */
+h2, h3 {
+    color: #783b4b !important;
+}
+
+/* Liens */
+a {
+    color: #873e52 !important;
+}
+
+/* Accent des onglets actifs */
+button[data-baseweb="tab"][aria-selected="true"] {
+    color: #873e52 !important;
+    border-bottom: 2px solid #873e52 !important;
+}
+
+/* Bordure élégante des cartes */
+div[data-testid="stMetric"]:hover {
+    border-color: #b9828e;
+}
+
+/* Accent des séparateurs */
+hr {
+    border-color: #d8bdc1;
+}
+
+/* Focus des champs */
+.stTextInput input:focus,
+.stTextArea textarea:focus {
+    border-color: #873e52 !important;
+    box-shadow: 0 0 0 1px #873e52 !important;
+}
+
+/* Petits détails des expandeurs */
+div[data-testid="stExpander"] summary:hover {
+    color: #873e52;
+}
+
+
+/* ===== DEEP BURGUNDY — VIGIESAN ===== */
+
+:root {
+    --burgundy: #4A1025;
+    --burgundy-light: #70283F;
+    --burgundy-soft: #E9DCE0;
+}
+
+/* Titres */
+h1, h2, h3 {
+    color: var(--burgundy) !important;
+}
+
+/* Boutons principaux */
+.stButton > button[kind="primary"] {
+    background: var(--burgundy) !important;
+    color: #ffffff !important;
+}
+
+.stButton > button[kind="primary"]:hover {
+    background: var(--burgundy-light) !important;
+}
+
+/* Boutons secondaires */
+.stButton > button:not([kind="primary"]) {
+    border: 1px solid var(--burgundy) !important;
+    color: var(--burgundy) !important;
+}
+
+/* Barre latérale */
+section[data-testid="stSidebar"] {
+    border-right: 3px solid var(--burgundy);
+}
+
+/* Onglets */
+button[data-baseweb="tab"][aria-selected="true"] {
+    color: var(--burgundy) !important;
+    border-bottom: 3px solid var(--burgundy) !important;
+}
+
+/* Cartes */
+div[data-testid="stMetric"] {
+    border-top: 3px solid var(--burgundy);
+}
+
+/* Champs sélectionnés */
+.stTextInput input:focus,
+.stTextArea textarea:focus {
+    border-color: var(--burgundy) !important;
+    box-shadow: 0 0 0 1px var(--burgundy) !important;
+}
+
+/* Expandeurs */
+div[data-testid="stExpander"] {
+    border-left: 3px solid var(--burgundy);
+}
+
+/* Badges et alertes */
+div[data-testid="stAlert"] {
+    border-left: 4px solid var(--burgundy);
+}
+
+/* Séparateurs */
+hr {
+    border-color: #B99AA3 !important;
+}
+
+
+/* ===== EQUILIBRE BURGUNDY + SAUGE ===== */
+
+/* Boutons principaux : vert sauge */
+.stButton > button[kind="primary"] {
+    background: #788B70 !important;
+    color: white !important;
+    border: none !important;
+}
+
+.stButton > button[kind="primary"]:hover {
+    background: #63785C !important;
+}
+
+/* Boutons secondaires : bordeaux */
+.stButton > button:not([kind="primary"]) {
+    color: #4A1025 !important;
+    border: 1px solid #4A1025 !important;
+    background: #FFFEFA !important;
+}
+
+/* Titres : bordeaux */
+h1, h2, h3 {
+    color: #4A1025 !important;
+}
+
+/* Cases cochées et curseurs : sauge */
+.stCheckbox label,
+.stRadio label {
+    accent-color: #788B70;
+}
+
+/* Focus : sauge */
+.stTextInput input:focus,
+.stTextArea textarea:focus {
+    border-color: #788B70 !important;
+    box-shadow: 0 0 0 1px #788B70 !important;
+}
+
+
+
