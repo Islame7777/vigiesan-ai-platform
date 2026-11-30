@@ -26,7 +26,7 @@ VOYANT = re.compile(r"\bvoyants?\b|\bLED\b", re.IGNORECASE)
 # ne declenchent plus la consultation MCP.
 NEEDS_HISTORY = re.compile(
     r"\b("
-    r"historique|"
+    r"historique|histor(?:y|ies)|previous(?:ly)?|already|recurr\w*|recent(?:ly)?|"
     r"ant[eé]c[eé]dent(?:s)?|"
     r"intervention(?:s)?|"
     r"incident(?:s)?|"
@@ -47,8 +47,8 @@ WANTS_TICKET = re.compile(
     r"cr[eé]e[rz]?|cr[eé]er|"
     r"ouvre|"
     r"ouvrir|"
-    r"g[eé]n[eè]r\w*"
-    r")\s+(un\s+)?ticket",
+    r"g[eé]n[eè]r\w*|create|open|prepare|generate"
+    r")\s+(?:un\s+|a\s+|the\s+)?ticket",
     re.IGNORECASE
 )
 
