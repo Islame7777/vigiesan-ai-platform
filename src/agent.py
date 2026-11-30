@@ -43,11 +43,11 @@ NEEDS_HISTORY = re.compile(
 
 WANTS_TICKET = re.compile(
     r"\b("
-    r"prepare\w*|"
-    r"cree[rz]?|"
+    r"pr[eé]par\w*|"
+    r"cr[eé]e[rz]?|cr[eé]er|"
     r"ouvre|"
     r"ouvrir|"
-    r"genere\w*"
+    r"g[eé]n[eè]r\w*"
     r")\s+(un\s+)?ticket",
     re.IGNORECASE
 )
