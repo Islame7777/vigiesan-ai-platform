@@ -1,5 +1,6 @@
 """Bot Telegram : relaie les questions vers l'API VigieSAN.
 Le bot ne cree JAMAIS de ticket : il affiche seulement le brouillon."""
+import asyncio
 import os
 import sys
 from pathlib import Path
@@ -14,6 +15,7 @@ from telegram.ext import (Application, CommandHandler, ContextTypes,
                           MessageHandler, filters)
 
 import config  # noqa: F401  (charge .env)
+from vision import analyze_photo
 
 API_URL = os.environ.get("VIGIESAN_API", "http://localhost:8010")
 TOKEN = os.environ.get("TELEGRAM_TOKEN")
@@ -57,12 +59,36 @@ async def on_message(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             "Erreur du service : " + type(e).__name__)
 
 
+MAX_PHOTO = 10 * 1024 * 1024
+
+
+async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    photo = update.message.photo[-1]
+    if photo.file_size and photo.file_size > MAX_PHOTO:
+        await update.message.reply_text("Photo trop lourde (10 Mo maximum).")
+        return
+    await update.message.reply_text("Analyse de la photo en cours (1 a 3 minutes)...")
+    try:
+        tg_file = await photo.get_file()
+        data = bytes(await tg_file.download_as_bytearray())
+        text = await asyncio.to_thread(analyze_photo, data)
+        await update.message.reply_text(
+            ("Observations visuelles (Agent 3, a confirmer par le technicien) :\n\n"
+             + str(text)
+             + "\n\nAucun ticket n'est cree. La photo seule ne permet pas "
+               "d'etablir une cause.")[:4000])
+    except Exception as e:
+        await update.message.reply_text(
+            "Erreur d'analyse de la photo : " + type(e).__name__)
+
+
 def main():
     if not TOKEN:
         raise SystemExit("TELEGRAM_TOKEN manquant dans .env")
     app = Application.builder().token(TOKEN).build()
     app.add_handler(CommandHandler("start", start))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, on_message))
+    app.add_handler(MessageHandler(filters.PHOTO, on_photo))
     app.run_polling()
 
 
