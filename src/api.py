@@ -35,6 +35,60 @@ def is_greeting(text):
     return bool(words) and all(w in GREETING_WORDS for w in words)
 
 
+import os
+import httpx
+
+OLLAMA_URL = os.environ.get("VIGIESAN_OLLAMA", "http://localhost:11434")
+TRANSLATE_MODEL = os.environ.get("VIGIESAN_TRANSLATE_MODEL", "qwen2.5:3b")
+
+DARIJA_WORDS = {
+    "chno", "chnou", "chnahowa", "bghit", "bghina", "wach", "3lach", "3lash",
+    "kifach", "kifash", "kayn", "kayna", "kaynin", "mochkil", "mouchkil",
+    "machakil", "wakha", "daba", "dyal", "diyal", "3ndi", "3ndna", "3la",
+    "7ta", "mazal", "bzaf", "chhal", "ilach", "3afak", "afak",
+}
+
+DARIJA_PROMPT = (
+    "Traduis la question suivante, ecrite en darija marocain (lettres "
+    "latines), en une seule question en francais technique. Garde les "
+    "identifiants tels quels (AL-01, B03, INC-12...). Reponds uniquement "
+    "avec la question en francais, sans explication."
+)
+
+
+def is_darija(text):
+    words = re.findall(r"[\w']+", text.lower())
+    return any(w in DARIJA_WORDS for w in words)
+
+
+def darija_to_french(text):
+    try:
+        r = httpx.post(
+            OLLAMA_URL + "/api/chat",
+            json={"model": TRANSLATE_MODEL, "stream": False,
+                  "options": {"temperature": 0},
+                  "messages": [{"role": "system", "content": DARIJA_PROMPT},
+                               {"role": "user", "content": text}]},
+            timeout=180)
+        r.raise_for_status()
+        fr = r.json()["message"]["content"].strip().splitlines()[0].strip()
+    except Exception:
+        return text, None
+    if not fr:
+        return text, None
+    ids = re.findall(r"\b[A-Za-z]{1,5}-?\d{1,3}\b", text)
+    missing = [i for i in ids if i.lower() not in fr.lower()]
+    if missing:
+        fr += " (" + ", ".join(missing) + ")"
+    return fr, fr
+
+
+def add_note(answer, note):
+    if note and isinstance(answer, dict):
+        answer["uncertainties"] = list(answer.get("uncertainties") or []) + [note]
+    return answer
+
+
 @app.get("/health")
 def health():
     return {"status": "ok"}
@@ -56,13 +110,20 @@ def ask(body: AskIn):
             "mcp_calls": 0,
             "ticket_draft": None,
         }
+    question = body.question
+    note = None
+    if is_darija(question):
+        question, fr = darija_to_french(question)
+        if fr:
+            note = ("Support experimental du darija : question comprise comme "
+                    "\u00ab " + fr + " \u00bb.")
     out = agent.graph.invoke({
-        "question": body.question,
+        "question": question,
         "user_groups": body.user_groups,
         "equipment_id": body.equipment_id,
     })
     return {
-        "answer": out.get("answer"),
+        "answer": add_note(out.get("answer"), note),
         "verdict": out.get("verdict"),
         "mcp_calls": out.get("mcp_calls", 0),
         "ticket_draft": out.get("ticket_draft"),
