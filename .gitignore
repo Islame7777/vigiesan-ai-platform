@@ -38,3 +38,6 @@ fix_navigation.py
 replace_home.py
 apply_dashboard_visuals.py
 src/check_intents.py
+
+*.zip
+*.backup_complet
