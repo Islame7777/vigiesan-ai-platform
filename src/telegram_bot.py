@@ -3,6 +3,8 @@ Le bot ne cree JAMAIS de ticket : il affiche seulement le brouillon."""
 import os
 import sys
 from pathlib import Path
+import truststore
+truststore.inject_into_ssl()
 
 sys.path.insert(0, str(Path(__file__).parent))
 
