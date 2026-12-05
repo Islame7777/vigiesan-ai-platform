@@ -89,13 +89,121 @@ def add_note(answer, note):
     return answer
 
 
+import json
+import time
+import threading
+from collections import deque
+from datetime import datetime, timezone
+
+from fastapi import HTTPException, Request
+
+LOG_DIR = Path(__file__).parent.parent / "logs"
+CACHE_TTL = 3600
+CACHE_MAX = 200
+RATE_LIMIT = 10
+_cache = {}
+_hits = {}
+_lock = threading.Lock()
+
+
+def _log(name, record):
+    try:
+        LOG_DIR.mkdir(exist_ok=True)
+        record["time"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        with _lock:
+            with open(LOG_DIR / name, "a", encoding="utf-8") as f:
+                f.write(json.dumps(record, ensure_ascii=False) + "\n")
+    except Exception:
+        pass
+
+
+def _rate_ok(client):
+    now = time.time()
+    with _lock:
+        q = _hits.setdefault(client, deque())
+        while q and now - q[0] > 60:
+            q.popleft()
+        if len(q) >= RATE_LIMIT:
+            return False
+        q.append(now)
+    return True
+
+
+def _cache_key(body):
+    return json.dumps(
+        [" ".join(body.question.lower().split()),
+         sorted(body.user_groups), body.equipment_id],
+        ensure_ascii=False)
+
+
+class FeedbackIn(BaseModel):
+    question: str
+    rating: str
+    comment: str = ""
+
+
+@app.post("/feedback")
+def feedback(body: FeedbackIn):
+    if body.rating not in ("up", "down"):
+        raise HTTPException(status_code=422, detail="rating doit etre up ou down")
+    _log("feedback.jsonl", {"question": body.question[:300],
+                            "rating": body.rating,
+                            "comment": body.comment[:500]})
+    return {"status": "enregistre"}
+
+
 @app.get("/health")
 def health():
-    return {"status": "ok"}
+    checks = {"api": "ok"}
+    for name, url in (("qdrant", "http://localhost:6333/healthz"),
+                      ("ollama", OLLAMA_URL + "/api/tags")):
+        try:
+            ok = httpx.get(url, timeout=3).status_code == 200
+            checks[name] = "ok" if ok else "erreur"
+        except Exception:
+            checks[name] = "indisponible"
+    all_ok = all(v == "ok" for v in checks.values())
+    return {"status": "ok" if all_ok else "degrade", "checks": checks}
 
 
 @app.post("/ask")
-def ask(body: AskIn):
+def ask(body: AskIn, request: Request):
+    client = request.client.host if request.client else "inconnu"
+    if not _rate_ok(client):
+        raise HTTPException(status_code=429,
+                            detail="Trop de questions : 10 par minute maximum.")
+    start = time.time()
+    key = _cache_key(body)
+    hit = _cache.get(key)
+    cached = bool(hit and time.time() - hit[0] < CACHE_TTL)
+    if cached:
+        result = hit[1]
+    else:
+        result = _ask_impl(body)
+        res_ans = result.get("answer") or {}
+        if (res_ans.get("status") == "answered"
+                and not result.get("mcp_calls")
+                and not result.get("ticket_draft")
+                and result.get("verdict") != "salutation"):
+            if len(_cache) >= CACHE_MAX:
+                _cache.pop(next(iter(_cache)))
+            _cache[key] = (time.time(), result)
+    ans = result.get("answer") or {}
+    _log("audit.jsonl", {
+        "question": body.question[:300],
+        "groups": body.user_groups,
+        "status": ans.get("status"),
+        "verdict": result.get("verdict"),
+        "cited": [c.get("element_id") for c in ans.get("citations", [])],
+        "mcp_calls": result.get("mcp_calls", 0),
+        "ticket_draft": bool(result.get("ticket_draft")),
+        "cached": cached,
+        "seconds": round(time.time() - start, 2),
+    })
+    return result
+
+
+def _ask_impl(body: AskIn):
     if is_greeting(body.question):
         return {
             "answer": {

@@ -41,3 +41,5 @@ src/check_intents.py
 
 *.zip
 *.backup_complet
+
+logs/
