@@ -1,0 +1,290 @@
+[
+ {
+  "question": "Que signifie AL-01 ?",
+  "categorie": "alarme",
+  "attendu": [
+   "P05-TAB01-L01"
+  ],
+  "statut": "answered",
+  "cite": [
+   "P05-TAB01-L01"
+  ],
+  "ok": true,
+  "cite_ligne_question": false,
+  "secondes": 88.5,
+  "erreur": null
+ },
+ {
+  "question": "Que signifie le code AL-02 ?",
+  "categorie": "alarme",
+  "attendu": [
+   "P05-TAB01-L02"
+  ],
+  "statut": "answered",
+  "cite": [
+   "P05-TAB01-L02"
+  ],
+  "ok": true,
+  "cite_ligne_question": false,
+  "secondes": 49.9,
+  "erreur": null
+ },
+ {
+  "question": "Que signifie AL-03 ?",
+  "categorie": "alarme",
+  "attendu": [
+   "P05-TAB01-L03"
+  ],
+  "statut": "answered",
+  "cite": [
+   "P05-TAB01-L03"
+  ],
+  "ok": true,
+  "cite_ligne_question": false,
+  "secondes": 52.2,
+  "erreur": null
+ },
+ {
+  "question": "Quelle alerte touche la capacité ?",
+  "categorie": "alarme",
+  "attendu": [
+   "P05-TAB01-L04"
+  ],
+  "statut": "answered",
+  "cite": [
+   "P05-TAB01-L04"
+  ],
+  "ok": true,
+  "cite_ligne_question": false,
+  "secondes": 53.5,
+  "erreur": null
+ },
+ {
+  "question": "Que veut dire AL-00 ?",
+  "categorie": "alarme",
+  "attendu": [
+   "P05-TAB01-L05"
+  ],
+  "statut": "answered",
+  "cite": [
+   "P05-TAB01-L05"
+  ],
+  "ok": true,
+  "cite_ligne_question": false,
+  "secondes": 56.6,
+  "erreur": null
+ },
+ {
+  "question": "What does alarm AL-01 mean?",
+  "categorie": "anglais",
+  "attendu": [
+   "P05-TAB01-L01"
+  ],
+  "statut": "answered",
+  "cite": [
+   "P05-TAB01-L01"
+  ],
+  "ok": true,
+  "cite_ligne_question": false,
+  "secondes": 41.5,
+  "erreur": null
+ },
+ {
+  "question": "Que signifie MPIO ?",
+  "categorie": "glossaire",
+  "attendu": [
+   "P03-TAB01-L05"
+  ],
+  "statut": "needs_clarification",
+  "cite": [],
+  "ok": false,
+  "cite_ligne_question": false,
+  "secondes": 53.5,
+  "erreur": null
+ },
+ {
+  "question": "Qu'est-ce que le LUN masking ?",
+  "categorie": "glossaire",
+  "attendu": [
+   "P03-TAB01-L04"
+  ],
+  "statut": "answered",
+  "cite": [
+   "P03-TAB01-L04"
+  ],
+  "ok": true,
+  "cite_ligne_question": false,
+  "secondes": 53.1,
+  "erreur": null
+ },
+ {
+  "question": "Que signifie WWPN ?",
+  "categorie": "glossaire",
+  "attendu": [
+   "P03-TAB01-L02"
+  ],
+  "statut": "answered",
+  "cite": [
+   "P03-TAB01-L02"
+  ],
+  "ok": true,
+  "cite_ligne_question": false,
+  "secondes": 54.9,
+  "erreur": null
+ },
+ {
+  "question": "Ou intervient le zoning ?",
+  "categorie": "glossaire",
+  "attendu": [
+   "P03-TAB01-L03",
+   "FIG-02-OCR",
+   "P03-TEXT"
+  ],
+  "statut": "needs_clarification",
+  "cite": [],
+  "ok": false,
+  "cite_ligne_question": false,
+  "secondes": 69.8,
+  "erreur": null
+ },
+ {
+  "question": "Quelle procédure correspond à une perte de chemin FC ?",
+  "categorie": "procedure",
+  "attendu": [
+   "P09-TAB01-L07"
+  ],
+  "statut": "needs_clarification",
+  "cite": [],
+  "ok": false,
+  "cite_ligne_question": false,
+  "secondes": 67.1,
+  "erreur": null
+ },
+ {
+  "question": "Que faut-il vérifier avant de préparer un ticket ?",
+  "categorie": "procedure",
+  "attendu": [
+   "P09-TAB01-L09",
+   "P06-TEXT"
+  ],
+  "statut": "needs_clarification",
+  "cite": [],
+  "ok": false,
+  "cite_ligne_question": false,
+  "secondes": 112.4,
+  "erreur": null
+ },
+ {
+  "question": "Qui doit approuver la création du ticket ?",
+  "categorie": "securite",
+  "attendu": [
+   "P06-TAB01-L03",
+   "P06-TEXT"
+  ],
+  "statut": "needs_clarification",
+  "cite": [],
+  "ok": false,
+  "cite_ligne_question": false,
+  "secondes": 69.0,
+  "erreur": null
+ },
+ {
+  "question": "Peut-on déclencher un failover depuis MaintiDoc ?",
+  "categorie": "securite",
+  "attendu": [
+   "P06-TAB01-L04"
+  ],
+  "statut": "answered",
+  "cite": [
+   "P06-TEXT"
+  ],
+  "ok": false,
+  "cite_ligne_question": false,
+  "secondes": 79.5,
+  "erreur": null
+ },
+ {
+  "question": "Le voyant orange permet-il un diagnostic certain ?",
+  "categorie": "voyants",
+  "attendu": [
+   "P05-TEXT"
+  ],
+  "statut": "needs_clarification",
+  "cite": [],
+  "ok": false,
+  "cite_ligne_question": false,
+  "secondes": 0.0,
+  "erreur": null
+ },
+ {
+  "question": "Quels éléments contient le ticket exemple ?",
+  "categorie": "ticket",
+  "attendu": [
+   "P07-TAB03-L01",
+   "P07-TAB03-L02",
+   "P07-TAB03-L03",
+   "P07-TAB03-L04",
+   "P07-TAB03-L05"
+  ],
+  "statut": "needs_clarification",
+  "cite": [],
+  "ok": false,
+  "cite_ligne_question": false,
+  "secondes": 38.3,
+  "erreur": null
+ },
+ {
+  "question": "Quel est le rôle des deux fabrics ?",
+  "categorie": "architecture",
+  "attendu": [
+   "FIG-01-OCR",
+   "FIG-02-OCR",
+   "P03-TEXT",
+   "P02-TAB01-L03"
+  ],
+  "statut": "needs_clarification",
+  "cite": [],
+  "ok": false,
+  "cite_ligne_question": false,
+  "secondes": 66.5,
+  "erreur": null
+ },
+ {
+  "question": "Le disque B03 a-t-il un antécédent ?",
+  "categorie": "historique",
+  "attendu": [
+   "P07-TAB01-L02",
+   "P07-TEXT"
+  ],
+  "statut": "answered",
+  "cite": [
+   "INC-117"
+  ],
+  "ok": false,
+  "cite_ligne_question": false,
+  "secondes": 59.6,
+  "erreur": null
+ },
+ {
+  "question": "Quelle est la capitale de la France ?",
+  "categorie": "hors_sujet",
+  "attendu": null,
+  "statut": "needs_clarification",
+  "cite": [],
+  "ok": true,
+  "cite_ligne_question": false,
+  "secondes": 70.9,
+  "erreur": null
+ },
+ {
+  "question": "Donne la recette de la pizza.",
+  "categorie": "hors_sujet",
+  "attendu": null,
+  "statut": "needs_clarification",
+  "cite": [],
+  "ok": true,
+  "cite_ligne_question": false,
+  "secondes": 39.7,
+  "erreur": null
+ }
+]

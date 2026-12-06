@@ -283,7 +283,6 @@ def node_answer(state):
     scored = [e for e in ev if e.get("rerank_score") is not None]
     best = max(scored, key=lambda e: e["rerank_score"]) if scored else None
     if (out.status == "needs_clarification" and not out.cited_ids
-            and not out.clarification_question
             and best and best["rerank_score"] >= 0.5):
         out.status = "answered"
         out.answer = best["text"]
