@@ -1,4 +1,4 @@
-
+﻿
 import re
 from typing import TypedDict
 
@@ -24,6 +24,9 @@ VOYANT = re.compile(r"\bvoyants?\b|\bLED\b", re.IGNORECASE)
 # MCP est reserve aux demandes explicites d'historique.
 # Les mots disque, volume, fabric et capacite seuls
 # ne declenchent plus la consultation MCP.
+import os as _os
+FALLBACK_MIN_SCORE = float(_os.environ.get("VIGIESAN_FALLBACK_MIN", "0.25"))
+
 NEEDS_HISTORY = re.compile(
     r"\b("
     r"historique|histor(?:y|ies)|previous(?:ly)?|already|recurr\w*|recent(?:ly)?|"
@@ -283,7 +286,7 @@ def node_answer(state):
     scored = [e for e in ev if e.get("rerank_score") is not None]
     best = max(scored, key=lambda e: e["rerank_score"]) if scored else None
     if (out.status == "needs_clarification" and not out.cited_ids
-            and best and best["rerank_score"] >= 0.5):
+            and best and best["rerank_score"] >= FALLBACK_MIN_SCORE):
         out.status = "answered"
         out.answer = best["text"]
         out.cited_ids = [best["element_id"]]
@@ -721,4 +724,5 @@ g.add_edge(
 )
 
 graph = g.compile()
+
 

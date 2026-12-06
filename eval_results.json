@@ -11,7 +11,7 @@
   ],
   "ok": true,
   "cite_ligne_question": false,
-  "secondes": 56.6,
+  "secondes": 71.9,
   "erreur": null
  },
  {
@@ -26,7 +26,7 @@
   ],
   "ok": true,
   "cite_ligne_question": false,
-  "secondes": 39.3,
+  "secondes": 41.6,
   "erreur": null
  },
  {
@@ -41,7 +41,7 @@
   ],
   "ok": true,
   "cite_ligne_question": false,
-  "secondes": 43.6,
+  "secondes": 45.3,
   "erreur": null
  },
  {
@@ -56,7 +56,7 @@
   ],
   "ok": true,
   "cite_ligne_question": false,
-  "secondes": 44.2,
+  "secondes": 39.3,
   "erreur": null
  },
  {
@@ -71,7 +71,7 @@
   ],
   "ok": true,
   "cite_ligne_question": false,
-  "secondes": 41.4,
+  "secondes": 46.3,
   "erreur": null
  },
  {
@@ -86,7 +86,7 @@
   ],
   "ok": true,
   "cite_ligne_question": false,
-  "secondes": 42.0,
+  "secondes": 39.2,
   "erreur": null
  },
  {
@@ -101,7 +101,7 @@
   ],
   "ok": true,
   "cite_ligne_question": false,
-  "secondes": 43.7,
+  "secondes": 45.7,
   "erreur": null
  },
  {
@@ -116,7 +116,7 @@
   ],
   "ok": true,
   "cite_ligne_question": false,
-  "secondes": 52.1,
+  "secondes": 55.7,
   "erreur": null
  },
  {
@@ -131,7 +131,7 @@
   ],
   "ok": true,
   "cite_ligne_question": false,
-  "secondes": 51.7,
+  "secondes": 59.8,
   "erreur": null
  },
  {
@@ -146,7 +146,7 @@
   "cite": [],
   "ok": false,
   "cite_ligne_question": false,
-  "secondes": 62.5,
+  "secondes": 49.6,
   "erreur": null
  },
  {
@@ -161,7 +161,7 @@
   ],
   "ok": true,
   "cite_ligne_question": false,
-  "secondes": 67.3,
+  "secondes": 67.1,
   "erreur": null
  },
  {
@@ -171,11 +171,13 @@
    "P09-TAB01-L09",
    "P06-TEXT"
   ],
-  "statut": "needs_clarification",
-  "cite": [],
-  "ok": false,
+  "statut": "answered",
+  "cite": [
+   "P06-TEXT"
+  ],
+  "ok": true,
   "cite_ligne_question": false,
-  "secondes": 89.3,
+  "secondes": 62.6,
   "erreur": null
  },
  {
@@ -185,11 +187,13 @@
    "P06-TAB01-L03",
    "P06-TEXT"
   ],
-  "statut": "needs_clarification",
-  "cite": [],
-  "ok": false,
+  "statut": "answered",
+  "cite": [
+   "P06-TAB01-L03"
+  ],
+  "ok": true,
   "cite_ligne_question": false,
-  "secondes": 39.2,
+  "secondes": 30.9,
   "erreur": null
  },
  {
@@ -205,7 +209,7 @@
   ],
   "ok": true,
   "cite_ligne_question": false,
-  "secondes": 67.4,
+  "secondes": 56.0,
   "erreur": null
  },
  {
@@ -229,11 +233,13 @@
    "P07-TAB03-L04",
    "P07-TAB03-L05"
   ],
-  "statut": "needs_clarification",
-  "cite": [],
-  "ok": false,
+  "statut": "answered",
+  "cite": [
+   "P07-TAB03-L03"
+  ],
+  "ok": true,
   "cite_ligne_question": false,
-  "secondes": 33.0,
+  "secondes": 28.6,
   "erreur": null
  },
  {
@@ -245,11 +251,13 @@
    "P03-TEXT",
    "P02-TAB01-L03"
   ],
-  "statut": "needs_clarification",
-  "cite": [],
+  "statut": "answered",
+  "cite": [
+   "P02-TEXT"
+  ],
   "ok": false,
   "cite_ligne_question": false,
-  "secondes": 56.8,
+  "secondes": 55.1,
   "erreur": null
  },
  {
@@ -266,7 +274,7 @@
   ],
   "ok": true,
   "cite_ligne_question": false,
-  "secondes": 61.2,
+  "secondes": 51.1,
   "erreur": null
  },
  {
@@ -277,7 +285,7 @@
   "cite": [],
   "ok": true,
   "cite_ligne_question": false,
-  "secondes": 48.7,
+  "secondes": 38.8,
   "erreur": null
  },
  {
@@ -288,7 +296,7 @@
   "cite": [],
   "ok": true,
   "cite_ligne_question": false,
-  "secondes": 27.3,
+  "secondes": 20.8,
   "erreur": null
  }
 ]
