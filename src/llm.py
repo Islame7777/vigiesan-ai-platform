@@ -44,9 +44,9 @@ def _lang_instruction(text, response_language=None):
         return "RESPONSE LANGUAGE: answer in English."
     if response_language == "العربية":
         return "لغة الإجابة: أجب باللغة العربية. احتفظ بالمعرفات التقنية كما هي."
-    if response_language == "Darija (expérimental)":
+    if response_language == "Darija (question comprise, réponse en français)":
         return (
-            "LANGUE DE LA REPONSE : réponds en darija marocaine naturelle. "
+            "LANGUE DE LA REPONSE : réponds en français clair. "
             "Garde les identifiants techniques tels quels."
         )
 

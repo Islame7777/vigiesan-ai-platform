@@ -755,7 +755,7 @@ elif page == "Assistant IA":
             "Français",
             "English",
             "العربية",
-            "Darija (expérimental)"
+            "Darija (question comprise, réponse en français)"
         ],
         index=0,
         key="response_language"
@@ -832,7 +832,7 @@ elif page == "Assistant IA":
 
                 # Traduction expérimentale du Darija pour la recherche documentaire.
                 # La réponse reste demandée en Darija au modèle.
-                if selected_language == "Darija (expérimental)":
+                if selected_language == "Darija (question comprise, réponse en français)":
                     try:
                         from api import darija_to_french
                         translated_question, _ = darija_to_french(question_agent)
