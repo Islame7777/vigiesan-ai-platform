@@ -49,3 +49,11 @@ src/check_*.py
 src/check_*.py
 
 src/check_*.py
+
+apply_ui_features.py
+check_encoding.py
+fix_encoding.py
+repair_app_encoding.py
+src/_app_recovery_test.py
+eval_results_subset.json
+*.bak
