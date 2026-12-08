@@ -297,3 +297,525 @@ h1, h2, h3 {
 
 
 
+
+/* =====================================================
+   VIGIESAN - ALIGNEMENT DES 3 CARTES D'ACCES RAPIDE
+   ===================================================== */
+
+.quick-access-card {
+    height: 190px !important;
+    min-height: 190px !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    overflow: hidden;
+}
+
+.quick-access-card p {
+    margin-top: auto !important;
+    margin-bottom: 0 !important;
+    line-height: 1.55 !important;
+}
+
+
+/* =====================================================
+   VIGIESAN - GLASSMORPHISM PREMIUM
+   Couleurs originales conservees
+   ===================================================== */
+
+/* Cartes d'acces rapide */
+.quick-access-card {
+    background: rgba(255, 254, 250, 0.58) !important;
+    backdrop-filter: blur(16px) saturate(145%);
+    -webkit-backdrop-filter: blur(16px) saturate(145%);
+    border: 1px solid rgba(255, 255, 255, 0.78) !important;
+    border-radius: 20px !important;
+    box-shadow:
+        0 8px 28px rgba(74, 16, 37, 0.08),
+        inset 0 1px 0 rgba(255, 255, 255, 0.75);
+    transition:
+        transform 0.25s ease,
+        box-shadow 0.25s ease,
+        border-color 0.25s ease;
+}
+
+.quick-access-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(120, 59, 75, 0.28) !important;
+    box-shadow:
+        0 14px 34px rgba(74, 16, 37, 0.12),
+        inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+/* Sidebar translucide */
+section[data-testid="stSidebar"] {
+    background: rgba(238, 233, 222, 0.76) !important;
+    backdrop-filter: blur(18px) saturate(135%);
+    -webkit-backdrop-filter: blur(18px) saturate(135%);
+}
+
+/* Cartes des indicateurs */
+div[data-testid="stMetric"] {
+    background: rgba(255, 254, 250, 0.62) !important;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.8) !important;
+    border-top: 3px solid #4A1025 !important;
+    border-radius: 18px !important;
+    box-shadow: 0 8px 24px rgba(74, 16, 37, 0.07);
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+div[data-testid="stMetric"]:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 28px rgba(74, 16, 37, 0.11);
+}
+
+/* Expandeurs vitres */
+div[data-testid="stExpander"] {
+    background: rgba(255, 254, 250, 0.58) !important;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.8) !important;
+    border-left: 3px solid #4A1025 !important;
+    border-radius: 16px !important;
+}
+
+/* Champs de saisie */
+.stTextInput input,
+.stTextArea textarea {
+    background: rgba(255, 254, 250, 0.72) !important;
+    backdrop-filter: blur(10px);
+    border-radius: 14px !important;
+}
+
+/* Respect des preferences d'accessibilite */
+@media (prefers-reduced-motion: reduce) {
+    .quick-access-card,
+    div[data-testid="stMetric"] {
+        transition: none !important;
+        transform: none !important;
+    }
+}
+
+/* =====================================================
+   VIGIESAN - DESIGN SYSTEM GLASSMORPHISM
+   Palette beige / bordeaux / sauge conservee
+   ===================================================== */
+
+:root {
+    --vs-bg: #F7F4ED;
+    --vs-burgundy: #4A1025;
+    --vs-burgundy-light: #70283F;
+    --vs-sage: #788B70;
+    --vs-sage-dark: #63785C;
+    --vs-white: #FFFEFA;
+    --vs-glass: rgba(255, 254, 250, 0.62);
+    --vs-glass-border: rgba(255, 255, 255, 0.82);
+    --vs-shadow: 0 10px 32px rgba(74, 16, 37, 0.075);
+}
+
+/* ---------- FOND GENERAL ---------- */
+
+.stApp {
+    background-color: var(--vs-bg) !important;
+}
+
+.stApp::before {
+    background:
+        radial-gradient(ellipse at 12% 18%,
+            rgba(120, 139, 112, 0.20), transparent 36%),
+        radial-gradient(ellipse at 88% 28%,
+            rgba(74, 16, 37, 0.09), transparent 34%),
+        radial-gradient(ellipse at 55% 90%,
+            rgba(220, 195, 158, 0.25), transparent 38%);
+    background-size: 180% 180%;
+    animation: vsAmbient 30s ease-in-out infinite alternate;
+}
+
+@keyframes vsAmbient {
+    0% { background-position: 0% 20%; }
+    50% { background-position: 100% 60%; }
+    100% { background-position: 35% 100%; }
+}
+
+.block-container {
+    max-width: 1380px !important;
+    padding-top: 2rem !important;
+    padding-bottom: 3rem !important;
+}
+
+/* ---------- SIDEBAR ---------- */
+
+section[data-testid="stSidebar"] {
+    background: rgba(238, 233, 222, 0.70) !important;
+    backdrop-filter: blur(22px) saturate(140%);
+    -webkit-backdrop-filter: blur(22px) saturate(140%);
+    border-right: 1px solid rgba(255, 255, 255, 0.75) !important;
+    box-shadow: 8px 0 30px rgba(74, 16, 37, 0.045);
+}
+
+section[data-testid="stSidebar"] > div {
+    background: transparent !important;
+}
+
+section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] {
+    color: #424B40;
+}
+
+/* Identite VigieSAN */
+
+.brand-box {
+    background: linear-gradient(
+        135deg,
+        rgba(74, 16, 37, 0.96),
+        rgba(112, 40, 63, 0.91)
+    );
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 20px;
+    padding: 20px 18px;
+    margin-bottom: 22px;
+    box-shadow: 0 12px 28px rgba(74, 16, 37, 0.18);
+}
+
+.brand-name {
+    color: #FFFEFA !important;
+    font-size: 27px;
+    font-weight: 800;
+    letter-spacing: -0.8px;
+}
+
+.brand-subtitle {
+    color: rgba(255, 254, 250, 0.78) !important;
+    font-size: 12px;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    margin-top: 5px;
+}
+
+/* ---------- TITRES ET EN-TETES ---------- */
+
+h1, h2, h3 {
+    color: var(--vs-burgundy) !important;
+    letter-spacing: -0.45px;
+}
+
+.page-eyebrow {
+    color: var(--vs-sage-dark) !important;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+}
+
+.page-title {
+    color: var(--vs-burgundy) !important;
+    font-size: clamp(28px, 3vw, 38px);
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -1.2px;
+}
+
+.page-description {
+    color: #697064 !important;
+    font-size: 15px;
+    line-height: 1.7;
+    max-width: 850px;
+    margin-top: 8px;
+}
+
+.section-heading {
+    color: var(--vs-burgundy) !important;
+    font-size: 17px;
+    font-weight: 750;
+    letter-spacing: -0.3px;
+    padding: 5px 0 12px;
+    margin: 12px 0 14px;
+    border-bottom: 1px solid rgba(74, 16, 37, 0.12);
+}
+
+/* ---------- CARTES VITREES ---------- */
+
+.vs-card,
+.info-card,
+.welcome-card,
+.quick-access-card {
+    background: var(--vs-glass) !important;
+    backdrop-filter: blur(18px) saturate(145%);
+    -webkit-backdrop-filter: blur(18px) saturate(145%);
+    border: 1px solid var(--vs-glass-border) !important;
+    border-radius: 20px !important;
+    box-shadow: var(--vs-shadow);
+    transition:
+        transform 0.25s ease,
+        box-shadow 0.25s ease,
+        border-color 0.25s ease;
+}
+
+.vs-card,
+.info-card,
+.welcome-card {
+    padding: 20px;
+}
+
+.vs-card:hover,
+.info-card:hover,
+.welcome-card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(120, 139, 112, 0.42) !important;
+    box-shadow: 0 15px 36px rgba(74, 16, 37, 0.11);
+}
+
+/* Les cartes rapides gardent leur hauteur actuelle */
+
+.quick-access-card {
+    height: 190px !important;
+    min-height: 190px !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    overflow: hidden;
+    padding: 20px !important;
+}
+
+.quick-access-card p {
+    margin-top: auto !important;
+    margin-bottom: 0 !important;
+    line-height: 1.55 !important;
+}
+
+.vs-card-label {
+    color: var(--vs-sage-dark) !important;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+}
+
+.vs-card-value {
+    color: var(--vs-burgundy) !important;
+    font-size: 23px;
+    font-weight: 800;
+    line-height: 1.35;
+    margin-top: 9px;
+}
+
+.vs-card-note {
+    color: #687064 !important;
+    font-size: 13px;
+    line-height: 1.6;
+    margin-top: 8px;
+}
+
+/* ---------- INDICATEURS ---------- */
+
+div[data-testid="stMetric"] {
+    background: rgba(255, 254, 250, 0.66) !important;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--vs-glass-border) !important;
+    border-top: 3px solid var(--vs-burgundy) !important;
+    border-radius: 18px !important;
+    padding: 18px !important;
+    box-shadow: var(--vs-shadow);
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+div[data-testid="stMetric"]:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 14px 32px rgba(74, 16, 37, 0.12);
+}
+
+div[data-testid="stMetricLabel"] {
+    color: #687064 !important;
+    font-weight: 600;
+}
+
+div[data-testid="stMetricValue"] {
+    color: var(--vs-burgundy) !important;
+    font-weight: 800;
+}
+
+/* ---------- BOUTONS ---------- */
+
+.stButton > button {
+    border-radius: 12px !important;
+    font-weight: 700 !important;
+    min-height: 42px;
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease,
+        background 0.2s ease !important;
+}
+
+.stButton > button[kind="primary"] {
+    background: linear-gradient(
+        135deg, #788B70, #63785C
+    ) !important;
+    color: white !important;
+    border: 1px solid rgba(255, 255, 255, 0.25) !important;
+    box-shadow: 0 5px 15px rgba(99, 120, 92, 0.18);
+}
+
+.stButton > button[kind="primary"]:hover {
+    background: linear-gradient(
+        135deg, #63785C, #52684C
+    ) !important;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(99, 120, 92, 0.26);
+}
+
+.stButton > button:not([kind="primary"]) {
+    background: rgba(255, 254, 250, 0.72) !important;
+    color: var(--vs-burgundy) !important;
+    border: 1px solid rgba(74, 16, 37, 0.22) !important;
+}
+
+.stButton > button:not([kind="primary"]):hover {
+    background: rgba(233, 220, 224, 0.75) !important;
+    border-color: var(--vs-burgundy) !important;
+    transform: translateY(-2px);
+    box-shadow: 0 7px 17px rgba(74, 16, 37, 0.09);
+}
+
+/* ---------- CHAMPS ET SELECTEURS ---------- */
+
+.stTextInput input,
+.stTextArea textarea,
+.stNumberInput input {
+    background: rgba(255, 254, 250, 0.76) !important;
+    color: #343B35 !important;
+    border: 1px solid rgba(120, 139, 112, 0.28) !important;
+    border-radius: 13px !important;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.stTextInput input:focus,
+.stTextArea textarea:focus,
+.stNumberInput input:focus {
+    border-color: var(--vs-sage) !important;
+    box-shadow: 0 0 0 3px rgba(120, 139, 112, 0.13) !important;
+}
+
+div[data-baseweb="select"] > div {
+    background: rgba(255, 254, 250, 0.78) !important;
+    border-color: rgba(120, 139, 112, 0.30) !important;
+    border-radius: 12px !important;
+}
+
+/* ---------- ONGLETS ---------- */
+
+.stTabs [data-baseweb="tab-list"] {
+    gap: 8px;
+    border-bottom: 1px solid rgba(74, 16, 37, 0.12);
+}
+
+.stTabs button[data-baseweb="tab"] {
+    color: #687064 !important;
+    border-radius: 10px 10px 0 0;
+    font-weight: 650;
+}
+
+.stTabs button[data-baseweb="tab"][aria-selected="true"] {
+    color: var(--vs-burgundy) !important;
+    border-bottom: 3px solid var(--vs-burgundy) !important;
+}
+
+/* ---------- EXPANDEURS ET ALERTES ---------- */
+
+div[data-testid="stExpander"] {
+    background: rgba(255, 254, 250, 0.58) !important;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--vs-glass-border) !important;
+    border-left: 3px solid var(--vs-burgundy) !important;
+    border-radius: 16px !important;
+    box-shadow: 0 6px 20px rgba(74, 16, 37, 0.045);
+}
+
+div[data-testid="stAlert"] {
+    border-radius: 14px !important;
+    backdrop-filter: blur(10px);
+}
+
+/* ---------- ASSISTANT IA ---------- */
+
+div[data-testid="stChatMessage"] {
+    background: rgba(255, 254, 250, 0.62) !important;
+    border: 1px solid rgba(255, 255, 255, 0.78);
+    border-radius: 18px !important;
+    padding: 14px 18px !important;
+    margin-bottom: 12px;
+    box-shadow: 0 6px 20px rgba(74, 16, 37, 0.045);
+}
+
+div[data-testid="stChatInput"] {
+    background: rgba(255, 254, 250, 0.82) !important;
+    border: 1px solid rgba(120, 139, 112, 0.30) !important;
+    border-radius: 18px !important;
+    box-shadow: 0 8px 24px rgba(74, 16, 37, 0.07);
+}
+
+/* ---------- TABLEAUX ET DONNEES ---------- */
+
+div[data-testid="stDataFrame"],
+div[data-testid="stTable"] {
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    border-radius: 16px !important;
+    overflow: hidden;
+    box-shadow: 0 6px 22px rgba(74, 16, 37, 0.05);
+}
+
+/* ---------- LIENS ET SEPARATEURS ---------- */
+
+a {
+    color: var(--vs-burgundy-light) !important;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+}
+
+hr {
+    border-color: rgba(74, 16, 37, 0.14) !important;
+}
+
+/* ---------- SCROLLBAR ---------- */
+
+::-webkit-scrollbar {
+    width: 9px;
+    height: 9px;
+}
+
+::-webkit-scrollbar-track {
+    background: rgba(238, 233, 222, 0.55);
+}
+
+::-webkit-scrollbar-thumb {
+    background: rgba(120, 139, 112, 0.55);
+    border-radius: 20px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--vs-sage-dark);
+}
+
+/* ---------- ACCESSIBILITE ET ANIMATIONS ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+    .stApp::before {
+        animation: none !important;
+    }
+
+    .vs-card,
+    .info-card,
+    .welcome-card,
+    .quick-access-card,
+    div[data-testid="stMetric"],
+    .stButton > button {
+        transition: none !important;
+        transform: none !important;
+    }
+}
+

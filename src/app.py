@@ -1,12 +1,15 @@
 
 import html
+import json
+import os
+import urllib.request
 from pathlib import Path
 
 import streamlit as st
 
 st.set_page_config(
     page_title="VigieSAN | Maintenance intelligente",
-    page_icon="🛠️",
+    page_icon="ðŸ› ï¸",
     layout="wide",
     initial_sidebar_state="expanded"
 )
@@ -343,6 +346,66 @@ def show_evidence(evidence):
         )
 
 
+def set_suggested_question(value):
+    st.session_state["maintenance_question"] = value
+
+
+def send_feedback(question, rating):
+    api_url = os.environ.get(
+        "VIGIESAN_API", "http://localhost:8010"
+    ).rstrip("/")
+    payload = json.dumps({
+        "question": str(question)[:300],
+        "rating": rating,
+        "comment": ""
+    }).encode("utf-8")
+
+    request = urllib.request.Request(
+        api_url + "/feedback",
+        data=payload,
+        headers={"Content-Type": "application/json"},
+        method="POST"
+    )
+
+    try:
+        with urllib.request.urlopen(request, timeout=4) as response:
+            if response.status == 200:
+                st.session_state["feedback_notice"] = (
+                    "Merci, votre avis a été enregistré."
+                )
+            else:
+                st.session_state["feedback_notice"] = (
+                    "Le retour n'a pas pu être confirmé."
+                )
+    except Exception:
+        st.session_state["feedback_notice"] = (
+            "API indisponible : vérifiez que le service API est démarré."
+        )
+
+
+def get_service_health():
+    api_url = os.environ.get(
+        "VIGIESAN_API", "http://localhost:8010"
+    ).rstrip("/")
+    try:
+        request = urllib.request.Request(api_url + "/health")
+        with urllib.request.urlopen(request, timeout=3) as response:
+            return json.loads(response.read().decode("utf-8"))
+    except Exception:
+        return None
+
+
+def get_evaluation_summary():
+    evaluation_path = Path(__file__).parent.parent / "eval_results.json"
+    try:
+        data = json.loads(evaluation_path.read_text(encoding="utf-8"))
+        total = len(data)
+        passed = sum(1 for item in data if item.get("ok") is True)
+        return passed, total
+    except Exception:
+        return None, None
+
+
 # =====================================================
 # BARRE LATERALE ET NAVIGATION
 # =====================================================
@@ -470,6 +533,7 @@ def render_quick_access():
 
 
 render_quick_access()
+render_motion_banner()
 
 
 
@@ -543,6 +607,54 @@ if page == "Vue d'ensemble":
         )
 
     st.markdown(
+        '<div class="section-heading">État de la plateforme</div>',
+        unsafe_allow_html=True
+    )
+
+    health = get_service_health()
+    checks = health.get("checks", {}) if health else {}
+
+    evaluation_passed, evaluation_total = get_evaluation_summary()
+
+    h1, h2, h3 = st.columns(3)
+
+    with h1:
+        qdrant_ok = checks.get("qdrant") == "ok"
+        metric_card(
+            "Qdrant",
+            "Disponible" if qdrant_ok else "Indisponible",
+            "Base documentaire"
+        )
+
+    with h2:
+        ollama_ok = checks.get("ollama") == "ok"
+        metric_card(
+            "Ollama",
+            "Disponible" if ollama_ok else "Indisponible",
+            "Serveur de modèles IA"
+        )
+
+    with h3:
+        if evaluation_passed is not None:
+            metric_card(
+                "Évaluation",
+                f"{evaluation_passed}/{evaluation_total}",
+                "Résultats validés sur 20 questions"
+            )
+        else:
+            metric_card(
+                "Évaluation",
+                "Non disponible",
+                "Fichier eval_results.json introuvable"
+            )
+
+    st.markdown(
+        '<div class="section-heading">Architecture intelligente de VigieSAN</div>',
+        unsafe_allow_html=True
+    )
+    render_architecture_diagrams()
+
+    st.markdown(
         '<div class="section-heading">Activité de maintenance</div>',
         unsafe_allow_html=True
     )
@@ -597,12 +709,56 @@ elif page == "Assistant IA":
         unsafe_allow_html=True
     )
 
+    st.caption("Essayez une question suggérée")
+
+    s1, s2, s3 = st.columns(3)
+
+    with s1:
+        st.button(
+            "AL-01 · Signification",
+            key="suggest_al01",
+            use_container_width=True,
+            on_click=set_suggested_question,
+            args=("Que signifie AL-01 ?",)
+        )
+
+    with s2:
+        st.button(
+            "Capacité · Alerte",
+            key="suggest_capacity",
+            use_container_width=True,
+            on_click=set_suggested_question,
+            args=("Quelle alerte touche la capacité ?",)
+        )
+
+    with s3:
+        st.button(
+            "Disque B03 · Historique",
+            key="suggest_b03",
+            use_container_width=True,
+            on_click=set_suggested_question,
+            args=("Le disque B03 a-t-il un antécédent ?",)
+        )
+
     question = st.text_area(
         "Écrivez votre question",
         value="Que signifie AL-01 ?",
         height=120,
         key="maintenance_question",
         placeholder="Exemple : Que signifie l'alerte AL-01 ?"
+    )
+
+    selected_language = st.selectbox(
+        "Langue de réponse",
+        [
+            "Automatique",
+            "Français",
+            "English",
+            "العربية",
+            "Darija (expérimental)"
+        ],
+        index=0,
+        key="response_language"
     )
 
     photo = st.file_uploader(
@@ -672,6 +828,21 @@ elif page == "Assistant IA":
 
                 # PREPARATION DE LA QUESTION
                 question_agent = question.strip()
+                st.session_state["last_question"] = question.strip()
+
+                # Traduction expérimentale du Darija pour la recherche documentaire.
+                # La réponse reste demandée en Darija au modèle.
+                if selected_language == "Darija (expérimental)":
+                    try:
+                        from api import darija_to_french
+                        translated_question, _ = darija_to_french(question_agent)
+                        if isinstance(translated_question, str) and translated_question.strip():
+                            question_agent = translated_question.strip()
+                    except Exception:
+                        st.warning(
+                            "Traduction Darija indisponible : "
+                            "la question originale sera utilisée."
+                        )
 
                 if visual_observation:
                     question_agent += (
@@ -685,9 +856,16 @@ elif page == "Assistant IA":
                     )
 
                 # AGENT 1 : CHOIX DU MODELE
-                agent.ask_llm = (
-                    agent._REAL_ASK if use_llm else stub_llm
-                )
+                if use_llm:
+                    language_override = (
+                        None if selected_language == "Automatique"
+                        else selected_language
+                    )
+                    agent.ask_llm = lambda q, e: agent._REAL_ASK(
+                        q, e, response_language=language_override
+                    )
+                else:
+                    agent.ask_llm = stub_llm
 
                 # ETAT INITIAL LANGGRAPH
                 initial_state = {
@@ -788,7 +966,36 @@ elif page == "Assistant IA":
         else:
             st.info("Statut : " + str(status))
 
-        st.write(a.get("answer", ""))
+        uncertainties = a.get("uncertainties", [])
+        manual_fallback = any(
+            "Extrait du manuel : le modele de langage n'a pas conclu" in str(item)
+            or "Extrait copie du manuel" in str(item)
+            for item in uncertainties
+        )
+
+        if manual_fallback:
+            st.info(
+                "📘 Extrait du manuel — réponse de repli fournie "
+                "directement à partir de la documentation."
+            )
+
+        answer_text = str(a.get("answer", ""))
+        is_arabic = (
+            selected_language == "العربية"
+            or any("\u0600" <= char <= "\u06FF" for char in answer_text)
+        )
+
+        if is_arabic:
+            safe_answer = html.escape(answer_text).replace("\n", "<br>")
+            st.markdown(
+                '<div dir="rtl" style="text-align:right; '
+                'unicode-bidi:plaintext; line-height:1.9;">'
+                + safe_answer
+                + '</div>',
+                unsafe_allow_html=True
+            )
+        else:
+            st.write(answer_text)
 
         if a.get("clarification_question"):
             st.warning(a["clarification_question"])
@@ -835,6 +1042,35 @@ elif page == "Assistant IA":
                     hide_index=True
                 )
 
+        st.markdown("**Cette réponse vous a-t-elle aidé ?**")
+        f1, f2 = st.columns(2)
+
+        feedback_question = st.session_state.get(
+            "last_question", question
+        )
+
+        with f1:
+            st.button(
+                "👍 Oui, utile",
+                key="feedback_up",
+                use_container_width=True,
+                on_click=send_feedback,
+                args=(feedback_question, "up")
+            )
+
+        with f2:
+            st.button(
+                "👎 Non, à améliorer",
+                key="feedback_down",
+                use_container_width=True,
+                on_click=send_feedback,
+                args=(feedback_question, "down")
+            )
+
+        feedback_notice = st.session_state.get("feedback_notice")
+        if feedback_notice:
+            st.caption(feedback_notice)
+
         st.caption(
             "Appels MCP : "
             + str(out.get("mcp_calls", 0))
@@ -874,7 +1110,7 @@ elif page == "Assistant IA":
             )
 
             st.caption(
-                "L'approbation est liée à ton identifiant "
+                "L'approbation est liée Ã  ton identifiant "
                 "et au contenu exact affiché."
             )
 
@@ -904,11 +1140,16 @@ elif page == "Assistant IA":
             st.json(st.session_state["ticket_result"])
 
         # INFORMATIONS TECHNIQUES
-        with st.expander("Trace LangGraph"):
-            st.json(st.session_state.get("trace"))
+        if st.toggle(
+            "Mode technique",
+            value=False,
+            key="technical_mode"
+        ):
+            with st.expander("Trace LangGraph"):
+                st.json(st.session_state.get("trace"))
 
-        with st.expander("Diagnostic technique"):
-            st.json(st.session_state.get("debug_info"))
+            with st.expander("Diagnostic technique"):
+                st.json(st.session_state.get("debug_info"))
 
 
 # =====================================================
@@ -1109,7 +1350,7 @@ elif page == "Paramètres":
         </div>
         <div class="info-card">
             <strong>Agent 2 — Gemma</strong>
-            <p>Analyse complémentaire à partir des preuves documentaires.</p>
+            <p>Analyse complémentaire Ã  partir des preuves documentaires.</p>
         </div>
         <div class="info-card">
             <strong>Agent 3 — Qwen2.5-VL</strong>
@@ -1127,10 +1368,9 @@ elif page == "Paramètres":
         unsafe_allow_html=True
     )
 
-    render_architecture_diagrams()
-
     st.warning(
         "VigieSAN fournit une assistance documentaire. "
         "Il ne commande aucune machine et ne remplace pas "
         "un technicien autorisé."
     )
+

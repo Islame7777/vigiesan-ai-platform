@@ -37,7 +37,19 @@ def _detect_lang(text):
     return "fr"
 
 
-def _lang_instruction(text):
+def _lang_instruction(text, response_language=None):
+    if response_language == "Français":
+        return "LANGUE DE LA REPONSE : réponds en français."
+    if response_language == "English":
+        return "RESPONSE LANGUAGE: answer in English."
+    if response_language == "العربية":
+        return "لغة الإجابة: أجب باللغة العربية. احتفظ بالمعرفات التقنية كما هي."
+    if response_language == "Darija (expérimental)":
+        return (
+            "LANGUE DE LA REPONSE : réponds en darija marocaine naturelle. "
+            "Garde les identifiants techniques tels quels."
+        )
+
     lang = _detect_lang(text)
     if lang == "ar":
         return "LANGUE DE LA REPONSE : ecris la reponse en arabe. Garde les identifiants (AL-01, DIAG-FC-01, FIG-02) tels quels."
@@ -205,7 +217,7 @@ def _recover_cited_ids(
     return []
 
 
-def ask_llm(question: str, evidence: list[dict]) -> LLMOut:
+def ask_llm(question: str, evidence: list[dict], response_language=None) -> LLMOut:
     original_question, visual_observation = _split_question(question)
 
     blocks = "\n\n".join(
@@ -239,7 +251,7 @@ def ask_llm(question: str, evidence: list[dict]) -> LLMOut:
         "EXTRAITS DOCUMENTAIRES :",
         blocks if blocks else "Aucun extrait documentaire fourni.",
         "",
-        _lang_instruction(question),
+        _lang_instruction(question, response_language),
         "Reponds en respectant strictement les regles du systeme."
     ])
 
