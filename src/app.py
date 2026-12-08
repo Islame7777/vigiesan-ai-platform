@@ -346,6 +346,32 @@ def show_evidence(evidence):
         )
 
 
+MCP_TEMPLATES = {
+    "English": [
+        ("Voici l'historique des interventions recupere via MCP pour",
+         "Intervention history retrieved via MCP for"),
+        ("Tickets actuellement ouverts : ", "Currently open tickets: "),
+        ("Aucun ticket ouvert.", "No open tickets."),
+        ("Ces informations proviennent de MCP. Aucune cause commune entre les interventions n'est etablie par ces seules donnees.",
+         "This information comes from MCP. No common cause between the interventions is established by this data alone."),
+    ],
+    "Espa\u00f1ol (exp\u00e9rimental)": [
+        ("Voici l'historique des interventions recupere via MCP pour",
+         "Historial de intervenciones obtenido por MCP para"),
+        ("Tickets actuellement ouverts : ", "Tickets abiertos actualmente: "),
+        ("Aucun ticket ouvert.", "Ning\u00fan ticket abierto."),
+        ("Ces informations proviennent de MCP. Aucune cause commune entre les interventions n'est etablie par ces seules donnees.",
+         "Esta informaci\u00f3n proviene de MCP. Estos datos por s\u00ed solos no establecen ninguna causa com\u00fan entre las intervenciones."),
+    ],
+}
+
+
+def translate_templates(text, lang):
+    for fr, tr in MCP_TEMPLATES.get(lang, []):
+        text = text.replace(fr, tr)
+    return text
+
+
 def set_suggested_question(value):
     st.session_state["maintenance_question"] = value
 
@@ -611,42 +637,73 @@ if page == "Vue d'ensemble":
         unsafe_allow_html=True
     )
 
+    if st.button("Actualiser la supervision", key="refresh_service_health"):
+        st.rerun()
+
     health = get_service_health()
     checks = health.get("checks", {}) if health else {}
+    details = health.get("details", {}) if health else {}
+
+    services = [
+        ("API", "api", "Point d'entr?e VigieSAN"),
+        ("Qdrant", "qdrant", "Base documentaire"),
+        ("Ollama", "ollama", "Serveur de mod?les IA"),
+        ("MCP", "mcp", "Outils de maintenance"),
+    ]
+
+    service_columns = st.columns(4)
+    for column, (label, key, description) in zip(service_columns, services):
+        with column:
+            status = checks.get(key)
+            if health is None:
+                value = "Indisponible" if key == "api" else "Non v?rifi?"
+            else:
+                value = {
+                    "ok": "Disponible",
+                    "erreur": "Erreur",
+                    "indisponible": "Indisponible",
+                }.get(status, "Non v?rifi?")
+
+            info = details.get(key, {})
+            latency = info.get("latency_ms")
+            subtitle = description
+            if latency is not None:
+                subtitle += f" ? {latency} ms"
+
+            metric_card(label, value, subtitle)
+
+    ollama_details = details.get("ollama", {})
+    detected_models = ollama_details.get("models", [])
+    if detected_models:
+        st.caption("Mod?les d?tect?s sur Ollama : " + ", ".join(detected_models))
 
     evaluation_passed, evaluation_total = get_evaluation_summary()
-
-    h1, h2, h3 = st.columns(3)
-
-    with h1:
-        qdrant_ok = checks.get("qdrant") == "ok"
+    if evaluation_passed is not None:
         metric_card(
-            "Qdrant",
-            "Disponible" if qdrant_ok else "Indisponible",
-            "Base documentaire"
+            "?valuation",
+            f"{evaluation_passed}/{evaluation_total}",
+            "R?sultats valid?s sur le jeu de questions"
+        )
+    else:
+        metric_card(
+            "?valuation",
+            "Non disponible",
+            "Fichier eval_results.json introuvable"
         )
 
-    with h2:
-        ollama_ok = checks.get("ollama") == "ok"
-        metric_card(
-            "Ollama",
-            "Disponible" if ollama_ok else "Indisponible",
-            "Serveur de modèles IA"
-        )
+    if health is None:
+        st.warning("L'API de supervision ne r?pond pas. Les autres services n'ont pas pu ?tre v?rifi?s.")
+    elif any(value != "ok" for value in checks.values()):
+        st.warning("Un ou plusieurs services n?cessitent une v?rification.")
 
-    with h3:
-        if evaluation_passed is not None:
-            metric_card(
-                "Évaluation",
-                f"{evaluation_passed}/{evaluation_total}",
-                "Résultats validés sur 20 questions"
-            )
-        else:
-            metric_card(
-                "Évaluation",
-                "Non disponible",
-                "Fichier eval_results.json introuvable"
-            )
+    if details:
+        with st.expander("D?tails techniques de la supervision"):
+            for name, info in details.items():
+                st.markdown(f"**{name.upper()}** ? {info.get('message', 'Aucun d?tail')}")
+                if info.get("tools"):
+                    st.caption("Outils MCP : " + ", ".join(info["tools"]))
+                if info.get("missing_models"):
+                    st.caption("Mod?les configur?s non d?tect?s : " + ", ".join(info["missing_models"]))
 
     st.markdown(
         '<div class="section-heading">Architecture intelligente de VigieSAN</div>',
@@ -755,7 +812,8 @@ elif page == "Assistant IA":
             "Français",
             "English",
             "العربية",
-            "Darija (question comprise, réponse en français)"
+            "Darija (question comprise, réponse en français)",
+            "Español (expérimental)"
         ],
         index=0,
         key="response_language"
@@ -979,7 +1037,7 @@ elif page == "Assistant IA":
                 "directement à partir de la documentation."
             )
 
-        answer_text = str(a.get("answer", ""))
+        answer_text = translate_templates(str(a.get("answer", "")), selected_language)
         is_arabic = (
             selected_language == "العربية"
             or any("\u0600" <= char <= "\u06FF" for char in answer_text)
