@@ -347,6 +347,13 @@ def show_evidence(evidence):
 
 
 MCP_TEMPLATES = {
+    # ar-tpl
+    "العربية": [
+        ("Voici l'historique des interventions recupere via MCP pour", "سجل التدخلات المسترجع عبر MCP لـ"),
+        ("Tickets actuellement ouverts : ", "التذاكر المفتوحة حاليا: "),
+        ("Aucun ticket ouvert.", "لا توجد تذاكر مفتوحة."),
+        ("Ces informations proviennent de MCP. Aucune cause commune entre les interventions n'est etablie par ces seules donnees.", "هذه المعلومات مصدرها MCP. هذه البيانات وحدها لا تثبت أي سبب مشترك بين التدخلات."),
+    ],
     "English": [
         ("Voici l'historique des interventions recupere via MCP pour",
          "Intervention history retrieved via MCP for"),

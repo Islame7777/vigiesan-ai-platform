@@ -1,4 +1,4 @@
-﻿
+
 import re
 from typing import TypedDict
 
@@ -726,3 +726,7 @@ g.add_edge(
 graph = g.compile()
 
 
+
+
+# multi-hist : historique declenche aussi en espagnol et en arabe
+NEEDS_HISTORY = re.compile(NEEDS_HISTORY.pattern + r"|\bhistorial\b|\banterior(?:es)?\b|\bincidentes?\b|سجل|سابق", NEEDS_HISTORY.flags)

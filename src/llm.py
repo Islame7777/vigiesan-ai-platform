@@ -321,3 +321,27 @@ def ask_llm(question: str, evidence: list[dict], response_language=None) -> LLMO
         )
 
     return result
+
+# ref-guard : references absentes des extraits
+import re as _re_guard
+_REF = _re_guard.compile(r"\b[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+\b")
+
+
+def _unknown_refs(answer, evidence, question=""):
+    known = set(_REF.findall(question or ""))
+    for e in evidence or []:
+        for k in ("element_id", "document_id", "text"):
+            known.update(_REF.findall(str(e.get(k, ""))))
+    return sorted(set(_REF.findall(str(answer or ""))) - known)
+
+
+_ask_llm_base = ask_llm
+
+
+def ask_llm(question, evidence, response_language=None):
+    result = _ask_llm_base(question, evidence, response_language=response_language)
+    bad = _unknown_refs(result.answer, evidence, question)
+    if bad:
+        result.uncertainties.append(
+            "Reference(s) absente(s) des extraits, a ne pas utiliser : " + ", ".join(bad))
+    return result
