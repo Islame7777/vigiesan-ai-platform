@@ -345,3 +345,16 @@ def ask_llm(question, evidence, response_language=None):
         result.uncertainties.append(
             "Reference(s) absente(s) des extraits, a ne pas utiliser : " + ", ".join(bad))
     return result
+
+# cjk-guard : retire les phrases ecrites dans une langue non demandee
+_CJK_SENT = _re_guard.compile(r"[^.\n\u3002]*[\u3400-\u9fff][^.\n\u3002]*[.\u3002]?")
+_ask_llm_ref = ask_llm
+
+
+def ask_llm(question, evidence, response_language=None):
+    result = _ask_llm_ref(question, evidence, response_language=response_language)
+    txt = str(result.answer or "")
+    if _re_guard.search(r"[\u3400-\u9fff]", txt):
+        result.answer = _CJK_SENT.sub("", txt).strip()
+        result.uncertainties.append("Phrase dans une langue non demandee retiree de la reponse.")
+    return result
