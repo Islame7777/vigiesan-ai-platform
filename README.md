@@ -218,7 +218,7 @@ Projet réalisé par **Islam** dans un cadre académique.
 - Tests : sécurité 12/12, agent + MCP 17/17.
 - Français : langue principale. Anglais : pris en charge. Espagnol : expérimental (une erreur sur la couleur d'un état a été observée).
 - Arabe : les fiches d'alarme sont construites par le code à partir du manuel (les citations restent en français). Les autres réponses en arabe ne sont pas fiables.
-- Darija : question comprise, réponse en français. Les modèles 3B et 7B testés n'ont pas produit un darija fiable.
-- Historique MCP : phrases fixes en français, anglais, espagnol et arabe ; les lignes d'intervention restent en français.
+- Darija : fiches d'alarme et historique rédigés par le code ; les autres réponses restent en français. Les modèles 3B et 7B testés n'ont pas produit un darija fiable.
+- Historique MCP : phrases fixes en français, anglais, espagnol, arabe et darija ; les lignes d'intervention restent en français.
 - Garde-fous : références absentes des extraits signalées, phrases en chinois retirées.
 - Limites : « OK (structure seulement) » ne vérifie pas le sens de la réponse. L'analyse photo est lente sur CPU et peut dépasser le délai de 240 s.

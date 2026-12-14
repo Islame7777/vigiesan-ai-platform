@@ -347,6 +347,12 @@ def show_evidence(evidence):
 
 
 MCP_TEMPLATES = {
+    "Darija (alarmes et historique)": [
+        ("Voici l'historique des interventions recupere via MCP pour", "Ha l-historique dyal les interventions li jbna mn MCP l"),
+        ("Tickets actuellement ouverts : ", "Les tickets li mazal m7loulin: "),
+        ("Aucun ticket ouvert.", "Ma kayn 7ta ticket m7loul."),
+        ("Ces informations proviennent de MCP. Aucune cause commune entre les interventions n'est etablie par ces seules donnees.", "Had l-ma3loumat jaya mn MCP. Bouhdha ma katbeyyench chi sabab mochtarak bin les interventions."),
+    ],
     # ar-tpl
     "العربية": [
         ("Voici l'historique des interventions recupere via MCP pour", "سجل التدخلات المسترجع عبر MCP لـ"),
@@ -819,7 +825,7 @@ elif page == "Assistant IA":
             "Français",
             "English",
             "العربية",
-            "Darija (question comprise, réponse en français)",
+            "Darija (alarmes et historique)",
             "Español (expérimental)"
         ],
         index=0,
@@ -897,7 +903,7 @@ elif page == "Assistant IA":
 
                 # Traduction expérimentale du Darija pour la recherche documentaire.
                 # La réponse reste demandée en Darija au modèle.
-                if selected_language == "Darija (question comprise, réponse en français)":
+                if selected_language == "Darija (alarmes et historique)":
                     try:
                         from api import darija_to_french
                         translated_question, _ = darija_to_french(question_agent)

@@ -44,7 +44,7 @@ def _lang_instruction(text, response_language=None):
         return "RESPONSE LANGUAGE: you MUST write the whole answer in English, even though the question and the excerpts are in French. Keep identifiers (AL-01, DIAG-FC-01, FIG-02) unchanged."
     if response_language == "العربية":
         return "لغة الإجابة: أجب باللغة العربية. احتفظ بالمعرفات التقنية كما هي."
-    if response_language == "Darija (question comprise, réponse en français)":
+    if response_language == "Darija (alarmes et historique)":
         return (
             "LANGUE DE LA REPONSE : réponds en français clair. "
             "Garde les identifiants techniques tels quels."
@@ -381,6 +381,32 @@ def ask_llm(question, evidence, response_language=None):
         if wanted:
             result.answer = (f"الرمز {al}\n\n- الحالة: {_ETATS.get(etat.lower(), etat)} ({etat})\n"
                              f"- المعنى حسب الدليل: «{sens}»\n- الإجراء حسب الدليل: «{action}»")
+            result.cited_ids = [e["element_id"]]
+            result.uncertainties = [u for u in result.uncertainties
+                                    if not str(u).startswith(("Phrase dans une langue", "Reference(s) absente"))]
+            break
+    return result
+
+
+# darija-alarm : fiche d'alarme en darija construite depuis le manuel
+_ask_llm_ar = ask_llm
+
+
+def ask_llm(question, evidence, response_language=None):
+    result = _ask_llm_ar(question, evidence, response_language=response_language)
+    if not str(response_language).startswith("Darija") or result.status != "answered":
+        return result
+    asked = {c.upper() for c in _re_ar.findall(r"AL-\d{2}", question or "", _re_ar.I)}
+    for e in evidence or []:
+        m = _ROW.search(str(e.get("text", "")))
+        if not m:
+            continue
+        al, etat, sens, action = (x.strip() for x in m.groups())
+        wanted = al.upper() in asked if asked else e.get("element_id") in result.cited_ids
+        if wanted:
+            result.answer = (f"Code {al}\n\n- L'état dyalo: {etat}\n"
+                             f"- Chno kay3ni (7sab l-manuel): «{sens}»\n"
+                             f"- Chno khassek dir (7sab l-manuel): «{action}»")
             result.cited_ids = [e["element_id"]]
             result.uncertainties = [u for u in result.uncertainties
                                     if not str(u).startswith(("Phrase dans une langue", "Reference(s) absente"))]

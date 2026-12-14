@@ -1,4 +1,4 @@
-﻿import streamlit as st
+import streamlit as st
 
 SUG = {
     "Français": [("AL-01 · Signification", "Que signifie AL-01 ?"),
@@ -13,7 +13,7 @@ SUG = {
     "Español (expérimental)": [("AL-01 · Significado", "¿Qué significa AL-01?"),
                 ("Capacidad · Alerta", "¿Qué alerta afecta a la capacidad?"),
                 ("Disco B03 · Historial", "¿Ha tenido el disco B03 incidentes anteriores?")],
-    "Darija (question comprise, réponse en français)": [
+    "Darija (alarmes et historique)": [
                 ("AL-01 · chno kayn", "chno kayn f AL-01 ?"),
                 ("Capacité · Alerte", "chno hiya l'alerte dyal capacité ?"),
                 ("Disque B03 · Historique", "wach disque B03 3ndo historique ?")],
