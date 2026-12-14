@@ -358,3 +358,31 @@ def ask_llm(question, evidence, response_language=None):
         result.answer = _CJK_SENT.sub("", txt).strip()
         result.uncertainties.append("Phrase dans une langue non demandee retiree de la reponse.")
     return result
+
+
+# ar-alarm : fiche d'alarme en arabe construite depuis le manuel
+import re as _re_ar
+_ROW = _re_ar.compile(r"Code\s+(AL-\d{2}).*?[eé]tat\s*:\s*([^,]+),\s*Signification[^:]*:\s*(.+?),\s*R[eé]ponse documentaire\s*:\s*([^\n]+)", _re_ar.I | _re_ar.S)
+_ETATS = {"orange": "برتقالي", "rouge": "أحمر", "jaune": "أصفر", "vert": "أخضر"}
+_ask_llm_cjk = ask_llm
+
+
+def ask_llm(question, evidence, response_language=None):
+    result = _ask_llm_cjk(question, evidence, response_language=response_language)
+    if response_language != "العربية" or result.status != "answered":
+        return result
+    asked = {c.upper() for c in _re_ar.findall(r"AL-\d{2}", question or "", _re_ar.I)}
+    for e in evidence or []:
+        m = _ROW.search(str(e.get("text", "")))
+        if not m:
+            continue
+        al, etat, sens, action = (x.strip() for x in m.groups())
+        wanted = al.upper() in asked if asked else e.get("element_id") in result.cited_ids
+        if wanted:
+            result.answer = (f"الرمز {al}\n\n- الحالة: {_ETATS.get(etat.lower(), etat)} ({etat})\n"
+                             f"- المعنى حسب الدليل: «{sens}»\n- الإجراء حسب الدليل: «{action}»")
+            result.cited_ids = [e["element_id"]]
+            result.uncertainties = [u for u in result.uncertainties
+                                    if not str(u).startswith(("Phrase dans une langue", "Reference(s) absente"))]
+            break
+    return result
