@@ -1,5 +1,6 @@
 """Evaluation des reponses : score mesure sur des questions a source connue."""
 import json
+import re
 import sys
 import time
 from pathlib import Path
@@ -37,6 +38,24 @@ limit = None
 if "--limit" in sys.argv:
     limit = int(sys.argv[sys.argv.index("--limit") + 1])
 cases = CASES[:limit] if limit else CASES
+if "--only" in sys.argv:
+    raw_indices = sys.argv[sys.argv.index("--only") + 1]
+    idx = [int(x) for x in raw_indices.split(",") if x.strip()]
+    if not idx or any(i < 1 or i > len(CASES) for i in idx):
+        raise SystemExit("--only requires comma-separated case numbers from 1 to %d" % len(CASES))
+    cases = [CASES[i - 1] for i in idx]
+
+
+def question_language(question):
+    if re.search(r"[\u0600-\u06ff]", question):
+        return "العربية"
+    if re.search(r"\b(what|which|does|the|mean|capacity|disk|incident)\b", question, re.I):
+        return "English"
+    if re.search(r"[¿¡]", question) or re.search(r"\b(qu[eé]|qué|disco|alerta|capacidad)\b", question, re.I):
+        return "Español (expérimental)"
+    if re.search(r"\b(chno|wach|dyal|bghit|3lach|achmen)\b", question, re.I):
+        return "Darija (alarmes et historique)"
+    return "Français"
 
 
 def cited_ids(ans):
@@ -63,7 +82,7 @@ for i, (q, expected, cat) in enumerate(cases, 1):
         ok = status == "answered" and bool(set(ids) & set(expected))
     qrow = any(x.startswith("P07-TAB02") for x in ids)
     secs = round(time.time() - t0, 1)
-    results.append({"question": q, "categorie": cat, "attendu": expected,
+    results.append({"question": q, "langue": question_language(q), "categorie": cat, "attendu": expected,
                     "statut": status, "cite": ids, "ok": ok,
                     "cite_ligne_question": qrow, "secondes": secs, "erreur": err})
     ok_n, tot_n = by_cat.get(cat, (0, 0))
@@ -71,7 +90,7 @@ for i, (q, expected, cat) in enumerate(cases, 1):
     print("%2d/%d %s %-12s %6.1fs  %s -> %s %s%s" % (
         i, len(cases), "OK    " if ok else "ECHEC ", cat, secs, q.encode("ascii", "replace").decode(),
         status, ids, "  [cite une ligne QUESTION]" if qrow else ""))
-    Path("eval_results.json").write_text(
+    Path("eval_results_subset.json" if "--only" in sys.argv else "eval_results.json").write_text(
         json.dumps(results, ensure_ascii=False, indent=1), encoding="utf-8")
 
 total_ok = sum(r["ok"] for r in results)

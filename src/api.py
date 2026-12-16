@@ -37,6 +37,17 @@ def is_greeting(text):
 
 import os
 import httpx
+import asyncio
+
+from mcp import Client
+from mcp_server import mcp as mcp_server
+from config import (
+    QDRANT_URL as HEALTH_QDRANT_URL,
+    OLLAMA_URL as HEALTH_OLLAMA_URL,
+    LLM_MODEL,
+    DIAGNOSTIC_MODEL,
+    VISION_MODEL,
+)
 
 OLLAMA_URL = os.environ.get("VIGIESAN_OLLAMA", "http://localhost:11434")
 TRANSLATE_MODEL = os.environ.get("VIGIESAN_TRANSLATE_MODEL", "qwen2.5:3b")
@@ -155,15 +166,99 @@ def feedback(body: FeedbackIn):
 @app.get("/health")
 def health():
     checks = {"api": "ok"}
-    for name, url in (("qdrant", "http://localhost:6333/healthz"),
-                      ("ollama", OLLAMA_URL + "/api/tags")):
+    details = {
+        "api": {
+            "status": "ok",
+            "latency_ms": 0,
+            "message": "API de supervision active",
+        }
+    }
+
+    services = (
+        ("qdrant", HEALTH_QDRANT_URL.rstrip("/") + "/healthz"),
+        ("ollama", HEALTH_OLLAMA_URL.rstrip("/") + "/api/tags"),
+    )
+
+    for name, url in services:
+        started = time.perf_counter()
         try:
-            ok = httpx.get(url, timeout=3).status_code == 200
+            response = httpx.get(url, timeout=3)
+            latency = round((time.perf_counter() - started) * 1000, 1)
+            ok = response.status_code == 200
+
             checks[name] = "ok" if ok else "erreur"
-        except Exception:
+            details[name] = {
+                "status": checks[name],
+                "latency_ms": latency,
+                "message": (
+                    "Connexion réussie"
+                    if ok else f"Réponse HTTP {response.status_code}"
+                ),
+            }
+
+            if name == "ollama" and ok:
+                payload = response.json()
+                models = [
+                    item.get("name")
+                    for item in payload.get("models", [])
+                    if item.get("name")
+                ]
+                configured = {
+                    "agent_1": LLM_MODEL,
+                    "agent_2": DIAGNOSTIC_MODEL,
+                    "agent_3": VISION_MODEL,
+                }
+                details[name]["models"] = models
+                details[name]["configured_models"] = configured
+                details[name]["missing_models"] = [
+                    model for model in configured.values()
+                    if model not in models
+                ]
+
+        except Exception as exc:
+            latency = round((time.perf_counter() - started) * 1000, 1)
             checks[name] = "indisponible"
-    all_ok = all(v == "ok" for v in checks.values())
-    return {"status": "ok" if all_ok else "degrade", "checks": checks}
+            details[name] = {
+                "status": "indisponible",
+                "latency_ms": latency,
+                "message": str(exc)[:180],
+            }
+
+    # MCP est int\u00e9gr\u00e9 au processus : contrôle réel par session locale.
+    async def inspect_mcp():
+        async with Client(mcp_server) as client:
+            result = await client.list_tools()
+            return [tool.name for tool in result.tools]
+
+    started = time.perf_counter()
+    try:
+        mcp_tools = asyncio.run(
+            asyncio.wait_for(inspect_mcp(), timeout=5)
+        )
+        latency = round((time.perf_counter() - started) * 1000, 1)
+        checks["mcp"] = "ok" if mcp_tools else "erreur"
+        details["mcp"] = {
+            "status": checks["mcp"],
+            "latency_ms": latency,
+            "message": f"{len(mcp_tools)} outil(s) d\u00e9tect\u00e9(s)",
+            "tools": mcp_tools,
+        }
+    except Exception as exc:
+        latency = round((time.perf_counter() - started) * 1000, 1)
+        checks["mcp"] = "indisponible"
+        details["mcp"] = {
+            "status": "indisponible",
+            "latency_ms": latency,
+            "message": str(exc)[:180],
+            "tools": [],
+        }
+
+    all_ok = all(value == "ok" for value in checks.values())
+    return {
+        "status": "ok" if all_ok else "degrade",
+        "checks": checks,
+        "details": details,
+    }
 
 
 @app.post("/ask")
