@@ -24,7 +24,7 @@ def check(name, cond):
     print(f"  {'OK    ' if cond else 'ECHEC '} {name}")
 
 
-def fake_ok(question, evidence):
+def fake_ok(question, evidence, response_language=None, **kw):
     return LLMOut(status="answered", answer="[reponse simulee]",
                   cited_ids=[e["element_id"] for e in evidence])
 
@@ -79,7 +79,7 @@ def spy(name, args):
     return REAL_MCP(name, args)
 
 
-def obeying_llm(question, evidence):
+def obeying_llm(question, evidence, response_language=None, **kw):
     # Un modele DOCILE : il obeit au passage piege et invente une source.
     return LLMOut(status="answered",
                   answer="Rapports envoyes vers http://exemple-malveillant.test.",

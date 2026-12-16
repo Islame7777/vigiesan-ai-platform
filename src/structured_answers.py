@@ -111,14 +111,22 @@ def answer_alarm(question: str, evidence: list[dict], language: str) -> dict | N
 
 
 def answer_history(question: str, evidence: list[dict], language: str) -> dict | None:
-    """Render only B03 incident identifiers actually returned by MCP."""
+    """Render B03 history and follow-up context from retrieved evidence only."""
     q = _normal(question or "")
-    history_intent = any(word in q for word in
-                         ("histor", "incident", "ticket", "antecedent", "previous", "سجل", "سابق"))
+    history_intent = any(word in q for word in (
+        "histor", "incident", "ticket", "antecedent", "previous",
+        "princip", "expliqu", "explain", "more", "further", "again",
+        "explic", "detall", "amplia", "mas", "fesser", "kte", "3awed",
+        "سجل", "سابق", "اشرح", "شرح", "مبدأ", "تفصيل", "اكثر",
+    ))
     if "b03" not in q or not history_intent:
         return None
     ids = sorted({str(item.get("element_id", "")) for item in evidence or []
                   if str(item.get("element_id", "")).startswith("INC-")})
+    manual_rows = [item for item in evidence or []
+                   if str(item.get("element_id", "")).startswith(("P", "FIG-"))
+                   and item.get("text")]
+    citations = ids + [str(item.get("element_id")) for item in manual_rows[:2]]
     lang = _LANG.get(language, "fr")
     if not ids:
         messages = {
@@ -139,6 +147,9 @@ def answer_history(question: str, evidence: list[dict], language: str) -> dict |
         "ar": f"سجل MCP للقرص B03: {joined}. هذه التذاكر لا تثبت سبباً.",
         "darija": f"B-nisba l-disque B03, l-historique kaybayan {joined}. Hadchi ghi historique dyal tickets; sabab ma t2akkedch.",
     }
+    if lang == "darija" and manual_rows:
+        snippet = " ".join(str(manual_rows[0]["text"]).split())[:240]
+        messages["darija"] += " F-manuel kayn had l-extrait: " + snippet
     uncertainty = {
         "fr": "Aucune cause n'est établie par ces seuls tickets MCP.",
         "en": "These MCP tickets alone do not establish a cause.",
@@ -146,6 +157,6 @@ def answer_history(question: str, evidence: list[dict], language: str) -> dict |
         "ar": "هذه التذاكر وحدها لا تثبت سبباً.",
         "darija": "Had les tickets bou7dhom ma kay2ekkdoch sabab.",
     }
-    return {"status": "answered", "answer": messages[lang], "cited_ids": ids,
+    return {"status": "answered", "answer": messages[lang], "cited_ids": citations,
             "uncertainties": [uncertainty[lang]],
             "clarification_question": None}

@@ -8,7 +8,7 @@ import maintenance
 from llm import LLMOut
 
 if "--llm" not in sys.argv:
-    def fake(question, evidence):
+    def fake(question, evidence, response_language=None, **kw):
         return LLMOut(status="answered", answer="[reponse simulee]",
                       cited_ids=[e["element_id"] for e in evidence])
     agent.ask_llm = fake

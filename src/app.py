@@ -9,7 +9,7 @@ import streamlit as st
 
 st.set_page_config(
     page_title="VigieSAN | Maintenance intelligente",
-    page_icon="???",
+    page_icon="🔧",
     layout="wide",
     initial_sidebar_state="expanded"
 )
@@ -64,7 +64,7 @@ st.session_state.setdefault("tickets_cache", [])
 # MODE SANS LLM
 # =====================================================
 
-def stub_llm(question, evidence):
+def stub_llm(question, evidence, response_language=None, **kw):
     if not evidence:
         return LLMOut(
             status="needs_clarification",
@@ -464,9 +464,9 @@ if page == "Vue d'ensemble":
     details = health.get("details", {}) if health else {}
 
     services = [
-        ("API", "api", "Point d'entr?e VigieSAN"),
+        ("API", "api", "Point d'entrée VigieSAN"),
         ("Qdrant", "qdrant", "Base documentaire"),
-        ("Ollama", "ollama", "Serveur de mod?les IA"),
+        ("Ollama", "ollama", "Serveur de modèles IA"),
         ("MCP", "mcp", "Outils de maintenance"),
     ]
 
@@ -475,54 +475,57 @@ if page == "Vue d'ensemble":
         with column:
             status = checks.get(key)
             if health is None:
-                value = "Indisponible" if key == "api" else "Non v?rifi?"
+                value = "Inconnu"
             else:
                 value = {
                     "ok": "Disponible",
                     "erreur": "Erreur",
                     "indisponible": "Indisponible",
-                }.get(status, "Non v?rifi?")
+                }.get(status, "Inconnu")
 
             info = details.get(key, {})
             latency = info.get("latency_ms")
             subtitle = description
             if latency is not None:
-                subtitle += f" ? {latency} ms"
+                subtitle += f" · {latency} ms"
 
             metric_card(label, value, subtitle)
 
     ollama_details = details.get("ollama", {})
     detected_models = ollama_details.get("models", [])
     if detected_models:
-        st.caption("Mod?les d?tect?s sur Ollama : " + ", ".join(detected_models))
+        st.caption("Modèles détectés sur Ollama : " + ", ".join(detected_models))
 
     evaluation_passed, evaluation_total = get_evaluation_summary()
     if evaluation_passed is not None:
         metric_card(
-            "?valuation",
+            "Évaluation",
             f"{evaluation_passed}/{evaluation_total}",
-            "R?sultats valid?s sur le jeu de questions"
+            "Résultats validés sur le jeu de questions"
         )
+        st.caption("Score calculé sur le même jeu de 20 questions ; il peut être optimiste et ne garantit pas les performances sur d’autres questions.")
     else:
         metric_card(
-            "?valuation",
+            "Évaluation",
             "Non disponible",
             "Fichier eval_results.json introuvable"
         )
 
     if health is None:
-        st.warning("L'API de supervision ne r?pond pas. Les autres services n'ont pas pu ?tre v?rifi?s.")
+        st.warning(
+            "API arrêtée : lancez-la avec « .\\.venv\\Scripts\\python.exe -m uvicorn src.api:app --host 0.0.0.0 --port 8010 » depuis la racine du projet."
+        )
     elif any(value != "ok" for value in checks.values()):
-        st.warning("Un ou plusieurs services n?cessitent une v?rification.")
+        st.warning("Un ou plusieurs services nécessitent une vérification.")
 
     if details:
-        with st.expander("D?tails techniques de la supervision"):
+        with st.expander("Détails techniques de la supervision"):
             for name, info in details.items():
-                st.markdown(f"**{name.upper()}** ? {info.get('message', 'Aucun d?tail')}")
+                st.markdown(f"**{name.upper()}** — {info.get('message', 'Aucun détail')}")
                 if info.get("tools"):
                     st.caption("Outils MCP : " + ", ".join(info["tools"]))
                 if info.get("missing_models"):
-                    st.caption("Mod?les configur?s non d?tect?s : " + ", ".join(info["missing_models"]))
+                    st.caption("Modèles configurés non détectés : " + ", ".join(info["missing_models"]))
 
     st.markdown(
         '<div class="section-heading">Architecture intelligente de VigieSAN</div>',
@@ -781,10 +784,15 @@ elif page == "Assistant IA":
                         None if selected_language == "Automatique"
                         else selected_language
                     )
-                    agent.ask_llm = lambda q, e: agent._REAL_ASK(
-                        q, e, response_language=language_override
+                    agent.ask_llm = lambda q, e, response_language=None, **kw: agent._REAL_ASK(
+                        q, e, response_language=response_language or language_override,
+                        **kw,
                     )
                 else:
+                    language_override = (
+                        None if selected_language == "Automatique"
+                        else selected_language
+                    )
                     agent.ask_llm = stub_llm
 
                 # ETAT INITIAL LANGGRAPH
@@ -943,6 +951,7 @@ elif page == "Assistant IA":
             str(a.get("answer", "")), out.get("evidence", []), a.get("citations", [])
         )
         with st.expander(str(T["fidelity"]), expanded=False):
+            st.caption("Indicateur lexical : il mesure le recouvrement des mots, pas la validation sémantique.")
             st.caption({
                 "Français": "Indicateur lexical, pas une validation sémantique.",
                 "English": "Lexical indicator, not semantic validation.",
@@ -1403,7 +1412,7 @@ elif page == "Paramètres":
         </div>
         <div class="info-card">
             <strong>Agent 2 — Gemma</strong>
-            <p>Analyse complémentaire Ã  partir des preuves documentaires.</p>
+            <p>Analyse complémentaire à partir des preuves documentaires.</p>
         </div>
         <div class="info-card">
             <strong>Agent 3 — Qwen2.5-VL</strong>

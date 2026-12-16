@@ -5,6 +5,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from structured_answers import answer_alarm
 from structured_answers import answer_history
 from darija import render
+from llm import ask_llm
 
 LABELS = ["Français", "English", "العربية", "Español (expérimental)",
           "Darija (alarmes et historique)"]
@@ -64,6 +65,34 @@ def main():
             okay = okay and any("\u0600" <= ch <= "\u06ff" for ch in result["answer"])
         if not okay:
             print(f"FAIL history {lang}: {result}")
+        passed += int(okay)
+
+    followups = {
+        "Français": "expliquer encore plus le principe de B03",
+        "English": "explain the principle of B03 further",
+        "العربية": "اشرح أكثر مبدأ B03",
+        "Español (expérimental)": "explicar más el principio de B03",
+        "Darija (alarmes et historique)": "fesser lia kter l-principe dyal B03",
+    }
+    followup_evidence = [
+        {"element_id": "INC-117", "text": "Incident B03"},
+        {"element_id": "P07-TEXT", "text": "Extrait de contexte du manuel concernant B03."},
+    ]
+    for lang, question in followups.items():
+        total += 1
+        result = ask_llm(question, followup_evidence, response_language=lang)
+        okay = bool(result.status == "answered" and "INC-117" in result.cited_ids
+                    and "P07-TEXT" in result.cited_ids)
+        if lang == "Darija (alarmes et historique)":
+            okay = okay and "F-manuel kayn had l-extrait" in result.answer
+        if lang == "English":
+            okay = okay and result.answer.startswith("MCP history")
+        if lang == "Español (expérimental)":
+            okay = okay and result.answer.startswith("Historial MCP")
+        if lang == "العربية":
+            okay = okay and any("\u0600" <= ch <= "\u06ff" for ch in result.answer)
+        if not okay:
+            print(f"FAIL follow-up {lang}: {result}")
         passed += int(okay)
 
     dtests = [

@@ -220,7 +220,7 @@ def _recover_cited_ids(
     return []
 
 
-def ask_llm(question: str, evidence: list[dict], response_language=None) -> LLMOut:
+def ask_llm(question: str, evidence: list[dict], response_language=None, **kw) -> LLMOut:
     original_question, visual_observation = _split_question(question)
 
     blocks = "\n\n".join(
@@ -339,8 +339,8 @@ def _unknown_refs(answer, evidence, question=""):
 _ask_llm_base = ask_llm
 
 
-def ask_llm(question, evidence, response_language=None):
-    result = _ask_llm_base(question, evidence, response_language=response_language)
+def ask_llm(question, evidence, response_language=None, **kw):
+    result = _ask_llm_base(question, evidence, response_language=response_language, **kw)
     bad = _unknown_refs(result.answer, evidence, question)
     if bad:
         result.uncertainties.append(
@@ -353,8 +353,8 @@ _CJK_SENT = _re_guard.compile(r"[^.\n\u3002]*[\u3400-\u9fff][^.\n\u3002]*[.\u300
 _ask_llm_ref = ask_llm
 
 
-def ask_llm(question, evidence, response_language=None):
-    result = _ask_llm_ref(question, evidence, response_language=response_language)
+def ask_llm(question, evidence, response_language=None, **kw):
+    result = _ask_llm_ref(question, evidence, response_language=response_language, **kw)
     txt = str(result.answer or "")
     if _re_guard.search(r"[\u3400-\u9fff]", txt):
         result.answer = _CJK_SENT.sub("", txt).strip()
@@ -369,8 +369,8 @@ _ETATS = {"orange": "برتقالي", "rouge": "أحمر", "jaune": "أصفر", 
 _ask_llm_cjk = ask_llm
 
 
-def ask_llm(question, evidence, response_language=None):
-    result = _ask_llm_cjk(question, evidence, response_language=response_language)
+def ask_llm(question, evidence, response_language=None, **kw):
+    result = _ask_llm_cjk(question, evidence, response_language=response_language, **kw)
     if response_language != "العربية" or result.status != "answered":
         return result
     asked = {c.upper() for c in _re_ar.findall(r"AL-\d{2}", question or "", _re_ar.I)}
@@ -394,8 +394,8 @@ def ask_llm(question, evidence, response_language=None):
 _ask_llm_ar = ask_llm
 
 
-def ask_llm(question, evidence, response_language=None):
-    result = _ask_llm_ar(question, evidence, response_language=response_language)
+def ask_llm(question, evidence, response_language=None, **kw):
+    result = _ask_llm_ar(question, evidence, response_language=response_language, **kw)
     if not str(response_language).startswith("Darija") or result.status != "answered":
         return result
     asked = {c.upper() for c in _re_ar.findall(r"AL-\d{2}", question or "", _re_ar.I)}
@@ -419,7 +419,7 @@ def ask_llm(question, evidence, response_language=None):
 # Final wrapper: deterministic alarm facts and bounded Darija bypass LLM.
 _ask_llm_before_deterministic_facts = ask_llm
 
-def ask_llm(question, evidence, response_language=None):
+def ask_llm(question, evidence, response_language=None, **kw):
     from structured_answers import answer_alarm, answer_history
     localized = answer_alarm(question, evidence, response_language or "Automatique")
     if localized is not None:
@@ -434,11 +434,11 @@ def ask_llm(question, evidence, response_language=None):
             return LLMOut(**bounded)
         return LLMOut(
             status="needs_clarification",
-            answer="Je n'ai pas de réponse validée en darija. Cette r?ponse est en français, pas en darija.",
+            answer="Je n'ai pas de réponse validée en darija. Cette réponse est en français, pas en darija.",
             cited_ids=[],
             uncertainties=["Réponse non rédigée en darija."],
             clarification_question=None,
         )
     return _ask_llm_before_deterministic_facts(
-        question, evidence, response_language=response_language
+        question, evidence, response_language=response_language, **kw
     )
