@@ -4,6 +4,7 @@ import json
 import os
 import urllib.request
 from pathlib import Path
+from datetime import datetime
 
 import streamlit as st
 
@@ -58,6 +59,21 @@ st.session_state.setdefault("photo_observation", None)
 st.session_state.setdefault("vision_error", None)
 st.session_state.setdefault("ticket_result", None)
 st.session_state.setdefault("tickets_cache", [])
+st.session_state.setdefault("conversation_history", [])
+st.session_state.setdefault("conversation_generation", 0)
+st.session_state.setdefault("audio_generation", 0)
+st.session_state.setdefault("camera_generation", 0)
+st.session_state.setdefault("upload_generation", 0)
+st.session_state.setdefault("camera_enabled", False)
+_audio_cleanup_generation = st.session_state.pop("audio_cleanup_generation", None)
+if _audio_cleanup_generation is not None:
+    for _audio_key in (
+        f"maintenance_audio_{_audio_cleanup_generation}",
+        f"maintenance_audio_file_{_audio_cleanup_generation}",
+        f"voice_transcription_{_audio_cleanup_generation}",
+        f"voice_duration_{_audio_cleanup_generation}",
+    ):
+        st.session_state.pop(_audio_key, None)
 
 
 # =====================================================
@@ -183,11 +199,45 @@ def on_language_change():
     import ui_extras
     lang = st.session_state.get("response_language", "Automatique")
     items = ui_extras.SUG.get(lang, ui_extras.SUG["Automatique"])
-    st.session_state["maintenance_question"] = items[0][1]
+    question_key = st.session_state.get("active_question_key", "maintenance_question")
+    st.session_state[question_key] = items[0][1]
 
 
 def set_suggested_question(value):
-    st.session_state["maintenance_question"] = value
+    question_key = st.session_state.get("active_question_key", "maintenance_question")
+    st.session_state[question_key] = value
+
+
+def start_new_question():
+    st.session_state["conversation_generation"] += 1
+    st.session_state[f"maintenance_question_{st.session_state['conversation_generation']}"] = ""
+    clear_audio_recording()
+    st.session_state["out"] = None
+    st.session_state["trace"] = None
+    st.session_state["ticket_result"] = None
+    st.session_state.pop("last_question", None)
+    st.session_state["photo_observation"] = None
+    st.session_state["vision_error"] = None
+
+
+def clear_audio_recording():
+    generation = st.session_state["audio_generation"]
+    for key in (
+        f"maintenance_audio_{generation}",
+        f"maintenance_audio_file_{generation}",
+        f"voice_transcription_{generation}",
+        f"voice_duration_{generation}",
+    ):
+        st.session_state.pop(key, None)
+    st.session_state["audio_generation"] = generation + 1
+
+
+def clear_conversation_history():
+    st.session_state["conversation_history"] = []
+    st.session_state["out"] = None
+    st.session_state["trace"] = None
+    st.session_state.pop("last_question", None)
+    start_new_question()
 
 
 def send_feedback(question, rating, language="Automatique"):
@@ -256,18 +306,18 @@ with st.sidebar:
 
     st.markdown("##### NAVIGATION")
 
+    legacy_navigation = {
+        "Assistant IA": "Assistant", "Vue d'ensemble": "Supervision",
+        "Documentation": "Supervision", "Simulateur": "Supervision",
+        "Prédictif": "Supervision", "Interventions": "Interventions",
+        "Audit": "Audit et export", "Power BI": "Audit et export",
+        "Paramètres": "Audit et export",
+    }
+    if st.session_state.get("navigation") in legacy_navigation:
+        st.session_state["navigation"] = legacy_navigation[st.session_state["navigation"]]
     page = st.radio(
         "Navigation",
-        [
-            "Vue d'ensemble",
-            "Assistant IA",
-            "Documentation",
-            "Interventions",
-            "Simulateur",
-            "Audit",
-            "Power BI",
-            "Paramètres"
-        ],
+        ["Assistant", "Supervision", "Interventions", "Audit et export"],
         label_visibility="collapsed",
         key="navigation"
     )
@@ -304,14 +354,35 @@ with st.sidebar:
         "Il ne pilote aucun équipement."
     )
     from i18n import get_text
+    st.caption("Le même assistant, dans Telegram")
     st.link_button(
-        "📱 " + str(get_text(st.session_state.get("response_language"))["telegram"]),
+        "📱 Telegram",
         "https://t.me/Vigiesan_AI_Bot",
         width="stretch",
     )
 
 
 groups = [] if role == "(aucun)" else [role]
+
+if page == "Assistant":
+    page = "Assistant IA"
+elif page == "Supervision":
+    supervision_tab = st.segmented_control(
+        "Supervision",
+        ["Santé", "Évaluation", "Qualité par langue", "Simulateur", "Prédictif", "Documentation"],
+        default="Santé", key="supervision_tab",
+    )
+    page = {
+        "Santé": "Vue d'ensemble", "Évaluation": "Évaluation",
+        "Qualité par langue": "Qualité par langue", "Simulateur": "Simulateur",
+        "Prédictif": "Prédictif", "Documentation": "Documentation",
+    }[supervision_tab]
+elif page == "Audit et export":
+    audit_tab = st.segmented_control(
+        "Audit et export", ["Audit", "Power BI", "Rapport PDF"],
+        default="Audit", key="audit_export_tab",
+    )
+    page = audit_tab
 
 
 # =====================================================
@@ -377,7 +448,6 @@ def render_quick_access():
 
 
 if page != "Assistant IA":
-    render_quick_access()
     render_motion_banner()
 
 
@@ -496,21 +566,6 @@ if page == "Vue d'ensemble":
     if detected_models:
         st.caption("Modèles détectés sur Ollama : " + ", ".join(detected_models))
 
-    evaluation_passed, evaluation_total = get_evaluation_summary()
-    if evaluation_passed is not None:
-        metric_card(
-            "Évaluation",
-            f"{evaluation_passed}/{evaluation_total}",
-            "Résultats validés sur le jeu de questions"
-        )
-        st.caption("Score calculé sur le même jeu de 20 questions ; il peut être optimiste et ne garantit pas les performances sur d’autres questions.")
-    else:
-        metric_card(
-            "Évaluation",
-            "Non disponible",
-            "Fichier eval_results.json introuvable"
-        )
-
     if health is None:
         st.warning(
             "API arrêtée : lancez-la avec « .\\.venv\\Scripts\\python.exe -m uvicorn src.api:app --host 0.0.0.0 --port 8010 » depuis la racine du projet."
@@ -544,78 +599,6 @@ if page == "Vue d'ensemble":
         st.info("Aucun historique de maintenance disponible.")
 
     st.markdown(
-        '<div class="section-heading">Qualité des réponses</div>',
-        unsafe_allow_html=True
-    )
-    from quality_metrics import collect_metrics
-    metrics = collect_metrics()
-    q1, q2, q3, q4, q5 = st.columns(5)
-    q1.metric("Évaluations réussies", "N/D" if metrics["quality_rate"] is None else f"{metrics['quality_rate']:.0%}")
-    q2.metric("Réponses avec source", "N/D" if metrics["citation_rate"] is None else f"{metrics['citation_rate']:.0%}")
-    q3.metric("Feedback positif / négatif", f"{metrics['feedback_positive']} / {metrics['feedback_negative']}")
-    q4.metric("Clarifications / échecs", f"{metrics['clarifications']} / {metrics['technical_failures']}")
-    current_output = st.session_state.get("out")
-    current_fidelity = None
-    if current_output:
-        from fidelity import classify_claims
-        current_answer = current_output.get("answer", {})
-        current_claims = classify_claims(
-            str(current_answer.get("answer", "")),
-            current_output.get("evidence", []),
-            current_answer.get("citations", []),
-        )
-        if current_claims:
-            supported = sum(
-                row["statut"] == "Affirmation soutenue par une source"
-                for row in current_claims
-            )
-            current_fidelity = supported / len(current_claims)
-    q5.metric(
-        "Fidélité phrase par phrase",
-        "N/D" if current_fidelity is None else f"{current_fidelity:.0%}",
-    )
-    language_rows = [
-        {"Langue (déduite de la question si absente)": language,
-         "Réussites": values[0], "Évaluations": values[1],
-         "Taux": f"{values[0] / values[1]:.0%}" if values[1] else "N/D"}
-        for language, values in sorted(metrics["by_language"].items())
-    ]
-    if language_rows:
-        st.dataframe(language_rows, width="stretch", hide_index=True)
-    st.caption(
-        f"Calculé sur {metrics['evaluation_count']} lignes de eval_results.json et les compteurs agrégés de feedback enregistrés. "
-        "La fidélité phrase par phrase est un indicateur lexical de revue, pas une preuve sémantique. "
-        "Pour les anciens enregistrements sans champ langue, la langue est estimée à partir du texte de la question."
-    )
-
-    st.markdown(
-        '<div class="section-heading">Tendance prédictive de capacité — SIMULÉ</div>',
-        unsafe_allow_html=True
-    )
-    from predictive_demo import SIMULATED_CAPACITY, forecast_capacity
-    prediction = forecast_capacity()
-    st.line_chart(SIMULATED_CAPACITY, x="day", y="used_pct", x_label="Jour simulé", y_label="Capacité utilisée (%)")
-    estimate = (
-        f"environ {prediction['days_to_90']} jours avant 90 %"
-        if prediction["days_to_90"] is not None else "aucune saturation calculable"
-    )
-    interval = prediction.get("days_to_90_interval")
-    interval_text = (
-        f"intervalle de scénario {interval[0]}–{interval[1]} jours"
-        if interval else "intervalle indisponible"
-    )
-    hypothesis = prediction.get("hypotheses", [{}])[0]
-    st.info(
-        f"SIMULÉ · pente calculée : {prediction['slope_pct_per_day']} point(s) par jour; {estimate}. "
-        f"{interval_text}. Confiance {prediction['confidence']}. {prediction['cause']}"
-    )
-    if hypothesis:
-        st.caption(
-            f"Hypothèse classée {hypothesis['rang']} : {hypothesis['hypothese']} · "
-            f"preuves : {', '.join(hypothesis['preuves'])}."
-        )
-
-    st.markdown(
         '<div class="section-heading">Dernière activité</div>',
         unsafe_allow_html=True
     )
@@ -634,6 +617,66 @@ if page == "Vue d'ensemble":
 # PAGE 2 : ASSISTANT IA
 # =====================================================
 
+elif page == "Évaluation":
+    page_header("ÉVALUATION", "Résultats du jeu de questions", "Mesure calculée à partir de la dernière exécution réelle de eval_answers.py.")
+    evaluation_path = Path(__file__).resolve().parent.parent / "eval_results.json"
+    try:
+        evaluation_rows = json.loads(evaluation_path.read_text(encoding="utf-8"))
+        if not isinstance(evaluation_rows, list):
+            evaluation_rows = []
+    except (OSError, ValueError):
+        evaluation_rows = []
+    if evaluation_rows:
+        passed = sum(row.get("ok") is True for row in evaluation_rows)
+        metric_card("Résultat validé sur le jeu de questions", f"{passed}/{len(evaluation_rows)}", "Même jeu de 20 questions ; score potentiellement optimiste.")
+        st.caption("Le résultat ne prédit pas le comportement sur d’autres questions ou d’autres manuels.")
+        st.bar_chart([
+            {"État": "Réussies", "Questions": passed},
+            {"État": "À revoir", "Questions": len(evaluation_rows) - passed},
+        ], x="État", y="Questions")
+        st.dataframe([
+            {"Question": row.get("question"), "Langue": row.get("langue"),
+             "Résultat": "Réussi" if row.get("ok") else "À revoir",
+             "Statut": row.get("statut"), "Sources": ", ".join(row.get("cite", [])),
+             "Durée (s)": row.get("secondes")}
+            for row in evaluation_rows
+        ], width="stretch", hide_index=True)
+    else:
+        st.warning("Aucun résultat d’évaluation. Lancez .\\.venv\\Scripts\\python.exe src\\eval_answers.py depuis la racine du projet.")
+
+elif page == "Qualité par langue":
+    page_header("QUALITÉ", "Qualité par langue", "Agrégats des évaluations locales et retours réellement enregistrés.")
+    from quality_metrics import collect_metrics
+    quality = collect_metrics()
+    q1, q2, q3, q4 = st.columns(4)
+    q1.metric("Réussites du jeu", "N/D" if quality["quality_rate"] is None else f"{quality['quality_rate']:.0%}")
+    q2.metric("Réponses avec source", "N/D" if quality["citation_rate"] is None else f"{quality['citation_rate']:.0%}")
+    q3.metric("Retours positifs / négatifs", f"{quality['feedback_positive']} / {quality['feedback_negative']}")
+    q4.metric("Clarifications / échecs", f"{quality['clarifications']} / {quality['technical_failures']}")
+    language_rows = [
+        {"Langue": language, "Réussites": values[0], "Questions": values[1],
+         "Taux": f"{values[0] / values[1]:.0%}" if values[1] else "N/D"}
+        for language, values in sorted(quality["by_language"].items())
+    ]
+    if language_rows:
+        st.bar_chart(language_rows, x="Langue", y="Réussites")
+        st.dataframe(language_rows, width="stretch", hide_index=True)
+    else:
+        st.info("Aucune ligne par langue : lancez l’évaluation ou enregistrez des retours dans l’Assistant.")
+    st.caption(f"Données issues de {quality['evaluation_count']} évaluations et des journaux locaux. L’indicateur de fidélité par phrase est lexical, pas sémantique.")
+
+elif page == "Prédictif":
+    page_header("PRÉDICTIF", "Tendance de capacité", "Estimation linéaire sur une série d’exemple explicitement simulée.")
+    from predictive_demo import SIMULATED_CAPACITY, forecast_capacity
+    prediction = forecast_capacity()
+    st.warning("SIMULÉ — cette courbe ne provient pas d’un SAN réel et ne prédit pas une panne.")
+    st.line_chart(SIMULATED_CAPACITY, x="day", y="used_pct", x_label="Jour simulé", y_label="Capacité utilisée (%)")
+    estimate = f"environ {prediction['days_to_90']} jours avant 90 %" if prediction["days_to_90"] is not None else "aucune saturation calculable"
+    st.info(f"Pente calculée : {prediction['slope_pct_per_day']} point(s) par jour; {estimate}. Confiance {prediction['confidence']}. {prediction['cause']}")
+    hypothesis = prediction.get("hypotheses", [{}])[0]
+    if hypothesis:
+        st.caption(f"Hypothèse classée {hypothesis['rang']} : {hypothesis['hypothese']} · sources : {', '.join(hypothesis['preuves'])}.")
+
 elif page == "Assistant IA":
 
     from i18n import LANGUAGES, get_text
@@ -646,6 +689,36 @@ elif page == "Assistant IA":
         on_change=on_language_change,
     )
     T = get_text(selected_language)
+    VOICE_UI = {
+        "Automatique": ("Transcrire", "Transcription à corriger", "Refaire l’enregistrement", "Supprimer l’enregistrement", "Durée de transcription"),
+        "Français": ("Transcrire", "Transcription à corriger", "Refaire l’enregistrement", "Supprimer l’enregistrement", "Durée de transcription"),
+        "English": ("Transcribe", "Edit transcription", "Record again", "Delete recording", "Transcription time"),
+        "العربية": ("حوّل الصوت إلى نص", "النص المحوّل قابل للتعديل", "أعد التسجيل", "احذف التسجيل", "مدة التحويل"),
+        "Darija (alarmes et historique)": ("Transcrire", "Transcription bach tsawbha", "3awed l’enregistrement", "7yed l’enregistrement", "Modda dyal transcription"),
+        "Español (expérimental)": ("Transcribir", "Editar transcripción", "Grabar de nuevo", "Eliminar grabación", "Duración de transcripción"),
+    }
+    CAMERA_UI = {
+        "Automatique": ("Activer la caméra", "Éteindre la caméra", "Supprimer la photo"),
+        "Français": ("Activer la caméra", "Éteindre la caméra", "Supprimer la photo"),
+        "English": ("Enable camera", "Turn camera off", "Delete photo"),
+        "العربية": ("تشغيل الكاميرا", "إيقاف الكاميرا", "احذف الصورة"),
+        "Darija (alarmes et historique)": ("Ch3el camera", "Tfi camera", "7yed tswira"),
+        "Español (expérimental)": ("Activar cámara", "Apagar cámara", "Eliminar foto"),
+    }
+    AUDIO_FILE_LABELS = {
+        "Automatique": "Ou charger un fichier audio",
+        "Français": "Ou charger un fichier audio",
+        "English": "Or upload an audio file",
+        "العربية": "أو حمّل ملفاً صوتياً",
+        "Darija (alarmes et historique)": "Wlla 7emmel fichier audio",
+        "Español (expérimental)": "O cargar un archivo de audio",
+    }
+    voice_transcribe, voice_edit, voice_retry, voice_delete, voice_duration = VOICE_UI.get(
+        selected_language, VOICE_UI["Automatique"]
+    )
+    camera_enable, camera_disable, photo_delete = CAMERA_UI.get(
+        selected_language, CAMERA_UI["Automatique"]
+    )
     is_arabic_ui = selected_language == "العربية"
     if is_arabic_ui:
         st.markdown('<span class="assistant-rtl-marker" aria-hidden="true"></span>',
@@ -654,6 +727,26 @@ elif page == "Assistant IA":
         str(T["eyebrow"]), str(T["title"]), str(T["description"])
     )
 
+    st.link_button(
+        "📱 Le même assistant, dans Telegram",
+        "https://t.me/Vigiesan_AI_Bot",
+        width="stretch",
+    )
+    history_col, clear_col = st.columns(2)
+    with history_col:
+        st.button("Nouvelle question", key="new_question_assistant", on_click=start_new_question)
+    with clear_col:
+        st.button("Effacer l’historique", key="clear_conversation", on_click=clear_conversation_history)
+    for exchange in reversed(st.session_state["conversation_history"]):
+        with st.container(border=True):
+            st.caption(f"{exchange['time']} · {exchange['language']}")
+            st.markdown("**Question**")
+            st.write(exchange["question"])
+            st.markdown("**Réponse**")
+            st.write(exchange["answer"])
+            if exchange.get("citations"):
+                st.caption("Sources : " + ", ".join(exchange["citations"]))
+
 
     st.markdown(
         '<div class="section-heading">' + str(T["request"]) + '</div>',
@@ -661,29 +754,82 @@ elif page == "Assistant IA":
     )
 
     import ui_extras
+    question_key = f"maintenance_question_{st.session_state['conversation_generation']}"
+    st.session_state["active_question_key"] = question_key
     ui_extras.render_suggestions(set_suggested_question, T["suggestions"])
 
     st.session_state.setdefault(
-        "maintenance_question",
+        question_key,
         ui_extras.SUG.get(selected_language, ui_extras.SUG["Automatique"])[0][1],
     )
     question = st.text_area(
         T["question"],
         height=120,
-        key="maintenance_question",
+        key=question_key,
         placeholder=T["placeholder"]
     )
 
-    audio = st.audio_input(T["microphone"], key="maintenance_audio")
+    audio_generation = st.session_state["audio_generation"]
+    audio_key = f"maintenance_audio_{audio_generation}"
+    transcript_key = f"voice_transcription_{audio_generation}"
+    recorded_audio = st.audio_input(T["microphone"], key=audio_key)
+    uploaded_audio = st.file_uploader(
+        AUDIO_FILE_LABELS.get(selected_language, AUDIO_FILE_LABELS["Automatique"]),
+        type=["wav", "mp3", "m4a", "ogg"],
+        key=f"maintenance_audio_file_{audio_generation}",
+    )
+    audio = recorded_audio or uploaded_audio
     if audio is not None:
-        st.audio(audio, format="audio/wav")
-        st.caption(T["voice_note"])
+        st.audio(audio)
+        st.caption(
+            "Transcription locale faster-whisper small · CPU/int8. "
+            "Pour la Darija, la transcription peut être en arabe ou en alphabet latin et sa précision n’est pas garantie."
+        )
+        if st.button(voice_transcribe, key=f"transcribe_audio_{audio_generation}"):
+            try:
+                from voice import transcribe_audio
+                with st.spinner("Transcription locale en cours…"):
+                    transcription, elapsed = transcribe_audio(audio.getvalue(), selected_language)
+                st.session_state[transcript_key] = transcription
+                st.session_state[f"voice_duration_{audio_generation}"] = elapsed
+                if not transcription:
+                    st.warning("Aucune parole n’a été reconnue. Vous pouvez saisir la question manuellement.")
+            except Exception as exc:
+                st.session_state[transcript_key] = ""
+                st.error(str(exc))
+        transcription = st.text_area(
+            voice_edit, key=transcript_key, height=90,
+            placeholder="La transcription apparaîtra ici avant l’envoi."
+        )
+        elapsed = st.session_state.get(f"voice_duration_{audio_generation}")
+        if elapsed is not None:
+            st.caption(f"{voice_duration} : {elapsed:.2f} s")
+        retry_col, delete_col = st.columns(2)
+        with retry_col:
+            st.button(voice_retry, key=f"retry_audio_{audio_generation}", on_click=clear_audio_recording)
+        with delete_col:
+            st.button(voice_delete, key=f"delete_audio_{audio_generation}", on_click=clear_audio_recording)
+    else:
+        transcription = ""
 
-    camera_photo = st.camera_input(T["camera"], key="maintenance_camera")
+    if st.button(
+        camera_disable if st.session_state["camera_enabled"] else camera_enable,
+        key="toggle_camera",
+    ):
+        st.session_state["camera_enabled"] = not st.session_state["camera_enabled"]
+        if not st.session_state["camera_enabled"]:
+            st.session_state["camera_generation"] += 1
+        st.rerun()
+
+    camera_photo = None
+    if st.session_state["camera_enabled"]:
+        camera_photo = st.camera_input(
+            T["camera"], key=f"maintenance_camera_{st.session_state['camera_generation']}"
+        )
     uploaded_photo = st.file_uploader(
         T["photo"],
         type=["png", "jpg", "jpeg"],
-        key="maintenance_photo"
+        key=f"maintenance_photo_{st.session_state['upload_generation']}"
     )
     photo = camera_photo or uploaded_photo
 
@@ -696,6 +842,11 @@ elif page == "Assistant IA":
         with p2:
             st.markdown("**" + str(T["photo_attached"]) + "**")
             st.caption(str(T["vision_note"]))
+        if st.button(photo_delete, key="delete_attached_photo"):
+            st.session_state["camera_generation"] += 1
+            st.session_state["upload_generation"] += 1
+            st.session_state["photo_observation"] = None
+            st.rerun()
 
     st.caption(
         str(T["model"]) + ": "
@@ -710,7 +861,8 @@ elif page == "Assistant IA":
         key="ask_vigiesan"
     ):
 
-        if not question.strip():
+        question_to_send = question.strip() or transcription.strip()
+        if not question_to_send:
             st.warning(T["empty"])
 
         else:
@@ -724,9 +876,8 @@ elif page == "Assistant IA":
                 # AGENT 3 : ANALYSE VISUELLE
                 if photo is not None:
                     try:
-                        visual_observation = analyze_photo(
-                            photo.getvalue()
-                        )
+                        with st.spinner("Analyse en cours — Agent 3 examine la photo…"):
+                            visual_observation = analyze_photo(photo.getvalue())
 
                         st.session_state["photo_observation"] = (
                             visual_observation
@@ -744,7 +895,7 @@ elif page == "Assistant IA":
                     st.session_state["vision_error"] = None
 
                 # PREPARATION DE LA QUESTION
-                original_question = question.strip()
+                original_question = question_to_send
                 question_agent = original_question
                 translation_note = None
                 st.session_state["last_question"] = original_question
@@ -779,11 +930,11 @@ elif page == "Assistant IA":
                     )
 
                 # AGENT 1 : CHOIX DU MODELE
+                language_override = (
+                    None if selected_language == "Automatique"
+                    else selected_language
+                )
                 if use_llm:
-                    language_override = (
-                        None if selected_language == "Automatique"
-                        else selected_language
-                    )
                     agent.ask_llm = lambda q, e, response_language=None, **kw: agent._REAL_ASK(
                         q, e, response_language=response_language or language_override,
                         **kw,
@@ -799,6 +950,7 @@ elif page == "Assistant IA":
                 initial_state = {
                     "question": question_agent,
                     "original_question": original_question,
+                    "visual_observation": visual_observation,
                     "response_language": language_override,
                     "translation_note": translation_note,
                     "user_groups": groups,
@@ -840,6 +992,20 @@ elif page == "Assistant IA":
                     st.session_state["out"] = out
                     st.session_state["ticket_result"] = None
                     st.session_state["trace"] = trace
+                    st.session_state["conversation_history"].append({
+                        "time": datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S %Z"),
+                        "question": original_question,
+                        "answer": str(out.get("answer", {}).get("answer", "")),
+                        "language": selected_language,
+                        "citations": [
+                            item.get("element_id")
+                            for item in out.get("answer", {}).get("citations", [])
+                            if isinstance(item, dict)
+                        ],
+                    })
+                    st.session_state["conversation_generation"] += 1
+                    st.session_state["audio_cleanup_generation"] = audio_generation
+                    st.session_state["audio_generation"] += 1
 
                     st.session_state["debug_info"] = {
                         "fichier_agent_charge": agent.__file__,
@@ -933,6 +1099,7 @@ elif page == "Assistant IA":
         # ANALYSE VISUELLE
         if st.session_state.get("photo_observation"):
             with st.expander(str(T["visual"]), expanded=True):
+                st.caption("Observation visuelle indicative; codes, état et action restent à confirmer dans le manuel.")
                 st.write(st.session_state["photo_observation"])
 
         if st.session_state.get("vision_error"):
@@ -1124,6 +1291,11 @@ elif page == "Assistant IA":
 
 elif page == "Documentation":
 
+    from i18n import get_text
+    selected_language = st.session_state.get("response_language", "Automatique")
+    T = get_text(selected_language)
+    is_arabic = selected_language == "العربية"
+
     page_header(
         "BASE DE CONNAISSANCES",
         "Documentation technique",
@@ -1144,6 +1316,11 @@ elif page == "Documentation":
         answer = out.get("answer", {})
         citations = answer.get("citations", [])
         evidence = out.get("evidence", [])
+        _cits = citations
+        from fidelity import classify_claims
+        claim_rows = classify_claims(
+            str(answer.get("answer", "")), evidence, citations
+        )
 
         c1, c2 = st.columns(2)
 
@@ -1194,28 +1371,6 @@ elif page == "Documentation":
                         f"page {source_item.get('page', '?')} · {selected_source}"
                     )
                     st.code(str(source_item.get("text", "")), language=None)
-            if not is_arabic:
-                from incident_report import create_report
-                report_history = ", ".join(
-                    str(item.get("element_id")) for item in out.get("mcp_evidence", [])
-                ) or "aucun élément MCP"
-                report_fidelity = (
-                    f"{sum(row['statut'] == 'Affirmation soutenue par une source' for row in claim_rows)}/{len(claim_rows)} affirmations soutenues"
-                    if claim_rows else "NON TESTÉ : aucune affirmation à classer"
-                )
-                pdf_bytes = create_report({
-                    "group": role, "question": st.session_state.get("last_question", ""),
-                    "answer": answer_text, "history": report_history,
-                    "fidelity": report_fidelity,
-                    "citations": [c.get("element_id") for c in _cits],
-                })
-                st.download_button(
-                    "Télécharger le rapport d’incident PDF", pdf_bytes,
-                    file_name="vigiesan_rapport_consultation.pdf", mime="application/pdf",
-                    width="stretch",
-                )
-            else:
-                st.caption("NON TESTÉ : la mise en page PDF de l’arabe n’est pas validée.")
         else:
             st.info("Aucune citation dans la dernière réponse.")
 
@@ -1320,18 +1475,134 @@ elif page == "Interventions":
 # =====================================================
 
 elif page == "Simulateur":
-
-    page_header("SIMULATION", "Simulateur de pannes", "Exercices déterministes basés sur le manuel et les tickets d’exemple.")
-    st.warning("SIMULÉ · Ces scénarios ne lisent ni ne pilotent un SAN réel.")
+    page_header("SIMULATION", "Simulateur de pannes", "Exercice de formation qui rejoue une question dans le véritable assistant documentaire.")
+    st.warning("Exercice de formation SIMULÉ — aucune donnée ne provient d’un SAN réel et aucun ticket réel n’est créé ici.")
+    from i18n import LANGUAGES
     from simulator import SCENARIOS, run_simulation
-    selected_scenario = st.selectbox("Scénario", list(SCENARIOS))
+    preferred_language = st.session_state.get("response_language", "Automatique")
+    language_index = LANGUAGES.index(preferred_language) if preferred_language in LANGUAGES else 0
+    simulation_language = st.selectbox("Langue choisie", LANGUAGES, index=language_index, key="simulation_language")
+    selected_scenario = st.selectbox("Alarme ou situation", list(SCENARIOS), key="simulation_scenario")
     scenario = run_simulation(selected_scenario)
     st.markdown(
-        f'<div class="info-card"><strong>{html.escape(scenario["code"])} · {html.escape(scenario["state"])}</strong>'
-        f'<p>{html.escape(scenario["meaning"])}</p><p>Action : {html.escape(scenario["action"])}</p>'
-        f'<small>Source : {html.escape(scenario["source"])}</small></div>',
+        f'<div class="info-card"><strong>{html.escape(scenario["label"])} · {html.escape(scenario["code"])} · {html.escape(scenario["state"])}</strong>'
+        f'<p>{html.escape(scenario["meaning"])}</p><p>Action du manuel : {html.escape(scenario["action"])}</p>'
+        f'<small>Source attendue : {html.escape(scenario["source"])}</small></div>',
         unsafe_allow_html=True,
     )
+
+    def exercise_question(code, language):
+        if code == "B03":
+            return {
+                "Automatique": "Expliquer encore plus le principe de B03 et son historique.",
+                "Français": "Expliquer encore plus le principe de B03 et son historique.",
+                "English": "Explain the principle of B03 further and check its history.",
+                "العربية": "اشرح أكثر مبدأ B03 وتحقق من سجله السابق.",
+                "Darija (alarmes et historique)": "fesser lia kter principe dyal B03 w historique dyalo",
+                "Español (expérimental)": "Explica más el principio de B03 y consulta su historial.",
+            }.get(language, "Expliquer le principe de B03 et son historique.")
+        code_lang = {
+            "Automatique": f"Que signifie {code} ?",
+            "Français": f"Que signifie {code} ?",
+            "English": f"What does {code} mean?",
+            "العربية": f"ماذا يعني الرمز {code}؟",
+            "Darija (alarmes et historique)": f"chno kay3ni {code}?",
+            "Español (expérimental)": f"¿Qué significa {code}?",
+        }
+        return code_lang.get(language, f"Que signifie {code} ?")
+
+    def run_training_question(actor):
+        query = exercise_question(scenario["code"], simulation_language)
+        retrieval_query = query
+        translation_note = None
+        if simulation_language == "Darija (alarmes et historique)":
+            try:
+                from api import darija_to_french
+                retrieval_query, _ = darija_to_french(query)
+                translation_note = "Reformulation de la question pour la recherche documentaire; formulation Darija non validée."
+            except Exception:
+                retrieval_query = query
+        language_override = None if simulation_language == "Automatique" else simulation_language
+        previous_ask = agent.ask_llm
+        if use_llm:
+            agent.ask_llm = lambda q, e, response_language=None, **kw: agent._REAL_ASK(
+                q, e, response_language=response_language or language_override, **kw
+            )
+        else:
+            agent.ask_llm = stub_llm
+        initial_state = {
+            "question": retrieval_query, "original_question": query,
+            "response_language": language_override, "translation_note": translation_note,
+            "user_groups": [actor], "equipment_id": EQ, "evidence": [],
+            "mcp_evidence": [], "mcp_calls": 0, "searches": 0,
+        }
+        try:
+            with st.spinner("La question passe dans l’assistant, le RAG et MCP…"):
+                result = agent.graph.invoke(initial_state)
+        finally:
+            agent.ask_llm = previous_ask
+        st.session_state["simulation_result"] = {
+            "question": query, "language": simulation_language, "actor": actor,
+            "scenario": scenario, "result": result,
+        }
+
+    launch_col, replay_col = st.columns(2)
+    with launch_col:
+        launch_training = st.button("Lancer l’exercice", type="primary", key="launch_simulation")
+    with replay_col:
+        replay_training = st.button("Rejouer comme un technicien", key="replay_simulation")
+    if launch_training:
+        run_training_question("technicien" if role == "(aucun)" else role)
+    if replay_training:
+        run_training_question("technicien")
+
+    simulation_result = st.session_state.get("simulation_result")
+    if simulation_result:
+        simulated = simulation_result["result"]
+        answer = simulated.get("answer", {})
+        answer_text = str(answer.get("answer", ""))
+        st.markdown(f"**Question envoyée ({simulation_result['language']})**")
+        st.write(simulation_result["question"])
+        st.markdown("**Réponse de l’assistant**")
+        st.write(answer_text)
+        citations = answer.get("citations", [])
+        if citations:
+            st.markdown("**Citations documentaires**")
+            st.dataframe([
+                {"Source": item.get("element_id"), "Document": item.get("document_id"), "Page": item.get("page")}
+                for item in citations if isinstance(item, dict)
+            ], width="stretch", hide_index=True)
+        mcp_rows = simulated.get("mcp_evidence", [])
+        st.markdown("**Historique MCP consulté**")
+        if mcp_rows:
+            st.dataframe([
+                {"Source": item.get("element_id"), "Extrait": item.get("text")}
+                for item in mcp_rows
+            ], width="stretch", hide_index=True)
+        else:
+            st.info("Aucune ligne d’historique MCP n’a été renvoyée pour cet exercice.")
+        from fidelity import classify_claims
+        fidelity_rows = classify_claims(answer_text, simulated.get("evidence", []), citations)
+        st.markdown("**Contrôle de fidélité lexical par affirmation**")
+        if fidelity_rows:
+            st.dataframe(fidelity_rows, width="stretch", hide_index=True)
+        else:
+            st.info("Aucune affirmation à classer.")
+        st.markdown("**Brouillon de ticket SIMULÉ — soumis à approbation humaine**")
+        st.code(
+            f"Titre : [{scenario['code']}] {scenario['meaning']}\n"
+            f"Description : {scenario['action']}\n"
+            f"Source : {scenario['source']}\n"
+            "Statut : En attente d’approbation humaine. Aucune création MCP effectuée."
+        )
+        with st.expander("Trace complète de l’exercice"):
+            st.json({
+                "acteur": simulation_result["actor"],
+                "statut": answer.get("status"),
+                "mcp_calls": simulated.get("mcp_calls"),
+                "verdict": simulated.get("verdict"),
+                "citations": citations,
+            })
 
 elif page == "Audit":
 
@@ -1351,15 +1622,60 @@ elif page == "Audit":
         st.dataframe(filtered, width="stretch", hide_index=True)
 
 elif page == "Power BI":
+    page_header("EXPORT LOCAL", "Power BI", "Aperçu et export de tables locales vers Power BI Desktop.")
+    st.info("Les fichiers restent locaux. La série de capacité et les lignes de démonstration portent l’étiquette SIMULÉ.")
+    from powerbi_export import EXPORT_DIR, collect_tables, export_all
+    tables = collect_tables()
+    preview_rows = []
+    for name, rows in tables.items():
+        columns = sorted({key for row in rows for key in row})
+        preview_rows.append({"Table": name, "Lignes": len(rows), "Colonnes": len(columns), "Champs": ", ".join(columns)})
+    st.dataframe(preview_rows, width="stretch", hide_index=True)
+    empty_help = {
+        "Tickets": "Aucun ticket MCP : approuver un brouillon dans Interventions ou vérifier le service MCP.",
+        "Feedback": "Aucun retour réel : voter sur une réponse dans Assistant. Les lignes SIMULÉes sont signalées.",
+        "Evaluation": "Aucun résultat réel : exécuter .venv\\Scripts\\python.exe src\\eval_answers.py. L’exemple de démonstration est marqué SIMULÉ.",
+        "Audit": "Aucun événement réel : consulter l’assistant pour écrire de nouveaux événements. L’exemple est marqué SIMULÉ.",
+        "Simulated_series": "Série fixe du démonstrateur, marquée SIMULÉ; elle ne vient pas d’un SAN.",
+    }
+    for name, rows in tables.items():
+        with st.expander(f"{name} · {len(rows)} ligne(s)"):
+            if rows:
+                st.dataframe(rows, width="stretch", hide_index=True)
+            else:
+                st.info(empty_help.get(name, "Aucune donnée locale."))
 
-    page_header("EXPORT LOCAL", "Power BI", "Préparez des fichiers CSV et XLSX à importer dans Power BI Desktop.")
-    st.info("Les séries de capacité sont SIMULÉES. Les journaux locaux sont lus en lecture seule.")
-    if st.button("Exporter pour Power BI", type="primary", width="stretch", key="export_powerbi"):
+    st.markdown("### Aperçus graphiques")
+    evaluation_rows = tables.get("Evaluation", [])
+    language_counts = {}
+    for row in evaluation_rows:
+        language = str(row.get("langue") or "Non renseignée")
+        language_counts[language] = language_counts.get(language, 0) + 1
+    chart1, chart2 = st.columns(2)
+    with chart1:
+        st.markdown("**Questions par langue**")
+        st.bar_chart([{"Langue": language, "Questions": count} for language, count in language_counts.items()], x="Langue", y="Questions")
+    with chart2:
+        st.markdown("**Retours positifs / négatifs**")
+        feedback_rows = tables.get("Feedback", [])
+        positive = sum(row.get("rating") == "up" for row in feedback_rows)
+        negative = sum(row.get("rating") == "down" for row in feedback_rows)
+        st.bar_chart([{"Avis": "Positifs", "Nombre": positive}, {"Avis": "Négatifs", "Nombre": negative}], x="Avis", y="Nombre")
+    capacity_rows = tables.get("Simulated_series", [])
+    if capacity_rows:
+        st.markdown("**Tendance de capacité SIMULÉE**")
+        st.line_chart(capacity_rows, x="day", y="free_capacity_pct")
+
+    csv_col, xlsx_col = st.columns(2)
+    with csv_col:
+        export_csv = st.button("Exporter CSV", key="export_powerbi_csv")
+    with xlsx_col:
+        export_xlsx = st.button("Exporter XLSX", key="export_powerbi_xlsx")
+    if export_csv or export_xlsx:
         try:
-            from powerbi_export import export_all
-            workbook, tables = export_all()
-            st.session_state["powerbi_export"] = {"path": str(workbook), "tables": tables}
-            st.success(f"Exports créés localement dans exports/ ({sum(len(v) for v in tables.values())} lignes).")
+            workbook, exported_tables = export_all()
+            st.session_state["powerbi_export"] = {"path": str(workbook), "tables": exported_tables}
+            st.success(f"Fichiers enregistrés localement dans exports/ ({sum(len(v) for v in exported_tables.values())} lignes).")
         except Exception as exc:
             st.error(f"Échec de l’export local : {type(exc).__name__}.")
     exported = st.session_state.get("powerbi_export")
@@ -1370,69 +1686,37 @@ elif page == "Power BI":
                 "Télécharger le classeur XLSX", workbook_path.read_bytes(),
                 file_name=workbook_path.name,
                 mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                width="stretch",
+                width="stretch", key="download_powerbi_xlsx",
             )
-        st.dataframe(
-            [{"table": name, "rows": len(rows)} for name, rows in exported["tables"].items()],
-            width="stretch", hide_index=True,
+        for name in exported["tables"]:
+            csv_path = EXPORT_DIR / f"{name.lower()}.csv"
+            if csv_path.exists():
+                st.download_button(
+                    f"Télécharger {name}.csv", csv_path.read_bytes(),
+                    file_name=csv_path.name, mime="text/csv", key=f"download_{name}_csv",
+                )
+    st.markdown("[Ouvrir le guide docs/powerbi.md](docs/powerbi.md)")
+
+elif page == "Rapport PDF":
+    page_header("RAPPORT", "Rapport de consultation PDF", "Téléchargez un résumé de la dernière réponse, de ses citations et du contrôle lexical.")
+    latest = st.session_state.get("out")
+    if not latest:
+        st.info("Lancez d’abord une consultation dans Assistant; le rapport reprendra sa dernière réponse.")
+    else:
+        latest_answer = latest.get("answer", {})
+        from fidelity import classify_claims
+        latest_claims = classify_claims(str(latest_answer.get("answer", "")), latest.get("evidence", []), latest_answer.get("citations", []))
+        fidelity_summary = (
+            f"{sum(row['statut'] == 'Affirmation soutenue par une source' for row in latest_claims)}/{len(latest_claims)} affirmations soutenues; indicateur lexical"
+            if latest_claims else "NON TESTÉ : aucune affirmation à classer"
         )
-    st.markdown("Guide : `docs/powerbi.md`.")
-
-elif page == "Paramètres":
-
-    page_header(
-        "CONFIGURATION",
-        "Paramètres de VigieSAN",
-        "Informations sur la session et les composants du projet."
-    )
-
-    st.markdown(
-        '<div class="section-heading">Session actuelle</div>',
-        unsafe_allow_html=True
-    )
-
-    c1, c2 = st.columns(2)
-
-    with c1:
-        metric_card("Utilisateur", user, "Identifiant de session")
-
-    with c2:
-        metric_card("Groupe", role, "Niveau d'accès sélectionné")
-
-    st.markdown(
-        '<div class="section-heading">Configuration IA</div>',
-        unsafe_allow_html=True
-    )
-
-    st.markdown(
-        f"""
-        <div class="info-card">
-            <strong>Agent 1 — Qwen</strong>
-            <p>Modèle de langage : {"activé" if use_llm else "désactivé"}</p>
-        </div>
-        <div class="info-card">
-            <strong>Agent 2 — Gemma</strong>
-            <p>Analyse complémentaire à partir des preuves documentaires.</p>
-        </div>
-        <div class="info-card">
-            <strong>Agent 3 — Qwen2.5-VL</strong>
-            <p>Analyse visuelle des photos transmises.</p>
-        </div>
-        <div class="info-card">
-            <strong>Base documentaire — RAG / Qdrant</strong>
-            <p>Recherche dans les documents de maintenance.</p>
-        </div>
-        <div class="info-card">
-            <strong>Protocole MCP</strong>
-            <p>Consultation de l'historique et gestion contrôlée des tickets.</p>
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
-
-    st.warning(
-        "VigieSAN fournit une assistance documentaire. "
-        "Il ne commande aucune machine et ne remplace pas "
-        "un technicien autorisé."
-    )
+        from incident_report import create_report
+        report_bytes = create_report({
+            "group": role, "question": st.session_state.get("last_question", ""),
+            "answer": latest_answer.get("answer", ""),
+            "history": ", ".join(str(item.get("element_id")) for item in latest.get("mcp_evidence", [])) or "aucun élément MCP",
+            "fidelity": fidelity_summary,
+            "citations": [item.get("element_id") for item in latest_answer.get("citations", []) if isinstance(item, dict)],
+        })
+        st.download_button("Télécharger le rapport PDF", report_bytes, file_name="vigiesan_rapport_consultation.pdf", mime="application/pdf", type="primary", width="stretch")
 

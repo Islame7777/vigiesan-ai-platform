@@ -43,6 +43,19 @@ NEEDS_HISTORY = re.compile(
     r"\bINC-?\d+\b",
     re.IGNORECASE
 )
+B03_FOLLOWUP = re.compile(
+    r"princip\w*|expli\w*|explain\w*|fesser\w*|more|further|again|"
+    r"تفصيل|اشرح|شرح|مبدأ|أكثر|اكثر",
+    re.IGNORECASE,
+)
+
+
+def needs_history(question):
+    text = str(question or "")
+    return bool(
+        NEEDS_HISTORY.search(text)
+        or (re.search(r"\bB03\b", text, re.IGNORECASE) and B03_FOLLOWUP.search(text))
+    )
 
 WANTS_TICKET = re.compile(
     r"\b("
@@ -123,7 +136,7 @@ def node_history(state):
     q = state["question"]
 
     if not (
-        NEEDS_HISTORY.search(q)
+        needs_history(q)
         or WANTS_TICKET.search(q)
     ):
         return {}
@@ -274,6 +287,13 @@ def node_answer(state):
 
     try:
         response_question = state.get("original_question", state["question"])
+        visual_observation = state.get("visual_observation")
+        if visual_observation:
+            response_question += (
+                "\n\nObservation visuelle de l’Agent 3 (à vérifier dans le manuel, "
+                "ne constitue pas une preuve ni un diagnostic) :\n"
+                + str(visual_observation)[:1200]
+            )
         if state.get("response_language"):
             out = ask_llm(
                 response_question, ev,
@@ -340,7 +360,7 @@ def node_answer(state):
     # AGENT 2 : analyse complementaire avec Gemma
 
     if (out.status == "answered" and ev
-            and NEEDS_HISTORY.search(state["question"])):
+            and needs_history(state["question"])):
 
         try:
             diagnostic = analyze_diagnostic(
@@ -439,7 +459,7 @@ def node_answer(state):
     if is_localized:
         final_answer = out.answer
         open_tickets = state.get("mcp_open_tickets")
-        if open_tickets is not None and NEEDS_HISTORY.search(state["question"]):
+        if open_tickets is not None and needs_history(state["question"]):
             ticket_ids = [str(t.get("ticket")) for t in open_tickets if t.get("ticket")]
             lang = state["response_language"]
             if lang == "العربية":
@@ -462,7 +482,7 @@ def node_answer(state):
     if (
         state.get("mcp_evidence")
         and not is_localized
-        and NEEDS_HISTORY.search(state["question"])
+        and needs_history(state["question"])
     ):
 
         final_status = "answered"

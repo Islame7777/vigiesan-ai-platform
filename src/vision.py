@@ -6,9 +6,9 @@ import ollama
 from config import OLLAMA_URL
 
 VISION_MODEL = "qwen2.5vl:3b"
-VISION_TIMEOUT_SECONDS = 120
+VISION_TIMEOUT_SECONDS = 180
 VISION_KEEP_ALIVE = "5m"
-MAX_IMAGE_SIDE = 1024
+MAX_IMAGE_SIDE = 768
 
 VISION_SYSTEM = """
 Tu es l'Agent 3 de VigieSAN, spécialisé dans l'analyse visuelle des panneaux SAN.
@@ -46,7 +46,7 @@ def analyze_photo(image_bytes: bytes) -> str:
                 {"role": "system", "content": VISION_SYSTEM},
                 {"role": "user", "content": "Décris les voyants, couleurs et codes visibles. Signale les éléments illisibles.", "images": [prepared]},
             ],
-            options={"temperature": 0, "num_predict": 300},
+            options={"temperature": 0, "num_predict": 180},
             keep_alive=VISION_KEEP_ALIVE,
         )
     except Exception as exc:

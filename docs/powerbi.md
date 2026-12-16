@@ -1,22 +1,29 @@
-# Utiliser les exports VigieSAN dans Power BI
+# Exploiter les exports VigieSAN dans Power BI Desktop
 
-Le bouton **Exporter pour Power BI** produit cinq CSV UTF-8 et un classeur Excel dans `exports/` : tickets, feedback, évaluation, audit et série de capacité simulée. Les CSV et le classeur sont générés localement. Aucune intégration cloud n’est configurée.
+VigieSAN g?n?re localement cinq CSV UTF-8 avec BOM et un classeur `vigiesan_powerbi.xlsx` contenant les m?mes cinq feuilles. Utilisez le bouton **Exporter pour Power BI** dans **Audit et export ? Power BI**. Les fichiers sont ?crits dans `exports/` et sont ignor?s par Git. Il n?y a pas de connexion Power BI Service ni de transfert cloud configur?.
 
-## Import
+## Tables et champs
 
-Dans Power BI Desktop, choisissez **Obtenir les données → Texte/CSV** pour chaque fichier, ou importez `vigiesan_powerbi.xlsx` comme classeur Excel. Les fichiers d’audit et de feedback sont lus en lecture seule depuis `logs/`; ils sont vides si aucun événement local n’a été écrit. Les tickets d’exemple sont des données fictives reprises du manuel. Les exports ne sont pas destinés à être commités.
+Les champs refl?tent les donn?es disponibles au moment de l?export. Certains champs sont absents selon l?origine des lignes; Power BI les affichera alors comme vides.
 
-## Modèle conseillé
+| Table | Contenu et champs fr?quents | Origine |
+|---|---|---|
+| `Tickets` | `ticket`, `date`, `asset`, `observation`, `status`, `origin` | Historique MCP local ou exemple marqu? **SIMUL?** |
+| `Feedback` | `rating`, `comment`, `origin` | `logs/feedback.jsonl`, ou exemples **SIMUL?** |
+| `Evaluation` | `question`, `langue`, `statut`, `ok`, `origin` | `eval_results.json`, ou exemple **SIMUL?** |
+| `Audit` | `groups`, `status`, `action`, `origin` | `logs/audit.jsonl`, ou exemple **SIMUL?** |
+| `Simulated_series` | `day`, `free_capacity_pct`, `origin` | S?rie de d?monstration synth?tique, toujours simul?e |
 
-- Garder `tickets.ticket` et `audit.cited` comme identifiants textuels.
-- Relier l’évaluation aux tickets uniquement par équipement ou code si ces champs sont présents; les jeux actuels ne garantissent pas une clé commune.
-- Traiter `simulated_series.origin` comme une dimension obligatoire et exclure ces lignes des indicateurs de production.
-- Les évaluations existantes n’incluent pas toutes une langue; les valeurs absentes restent vides.
+Les enregistrements d?exemple sont ins?r?s lorsque la table correspondante est vide, pour rendre l?aper?u exploitable. Ils sont explicitement ?tiquet?s `SIMUL?`. Les valeurs de `origin` de l?historique des tickets sont aussi ?tiquet?es comme donn?es d?exemple du manuel.
 
-## Visuels proposés
+## Importer et mod?liser
 
-1. Nombre de tickets par date et équipement, avec le filtre `origin` visible.
-2. Résultats d’évaluation par statut et langue, en excluant les lignes sans langue des comparaisons linguistiques.
-3. Tendance de capacité libre pour la table `simulated_series`, avec un titre explicite **SIMULÉ**.
+Dans Power BI Desktop, choisissez **Obtenir les donn?es ? Texte/CSV** pour les fichiers voulus ou importez le classeur Excel. Les cinq tables ne garantissent pas une cl? commune; ne cr?ez pas de relation automatique sur des noms de colonnes semblables. Gardez `ticket` et `asset` comme identifiants textuels. `groups`, lorsqu?il est pr?sent, est une liste s?rialis?e en texte JSON. S?parez les donn?es r?elles et simul?es ? l?aide de `origin`, et filtrez `SIMUL?` avant de calculer des indicateurs de production.
 
-Les historiques, journaux et questions peuvent contenir des données internes. Conserver les exports dans un emplacement autorisé et ne pas les publier.
+## Trois visuels utiles
+
+1. **Tickets par date et ?quipement** : nombre de `ticket`, axe date, l?gende `asset`; afficher `origin` comme filtre.
+2. **R?sultats d??valuation par langue et statut** : compter `ok` ou `statut`, avec un filtre sur `origin`; comparer les langues seulement lorsque `langue` est renseign?e.
+3. **Capacit? libre (SIMUL?)** : `free_capacity_pct` par `day` dans `Simulated_series`. Garder ? SIMUL? ? dans le titre et ne pas pr?senter la tendance comme une pr?vision mesur?e.
+
+Les exports d?audit, de feedback et les questions peuvent contenir des informations internes. Stockez-les uniquement dans un emplacement autoris? et ne publiez pas les CSV ou le classeur.

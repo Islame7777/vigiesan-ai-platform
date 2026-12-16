@@ -8,7 +8,7 @@ LANGS = ["Français", "العربية", "Darija (alarmes et historique)",
 def main():
     app = AppTest.from_file("app.py", default_timeout=300)
     app.run(timeout=300)
-    app.radio(key="navigation").set_value("Assistant IA")
+    app.radio(key="navigation").set_value("Assistant")
     app.run(timeout=300)
     for index, language in enumerate(LANGS):
         app.radio(key="response_language").set_value(language)

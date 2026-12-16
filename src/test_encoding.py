@@ -12,7 +12,8 @@ BROKEN_QUESTION = re.compile(r"(?<=[A-Za-z])\?(?=[A-Za-z])|\?[A-Z]{2,}")
 def main() -> int:
     errors = []
     for path in FILES:
-        text = path.read_text(encoding="utf-8")
+        raw = path.read_bytes()
+        text = raw.decode("utf-8")
         if "\uFFFD" in text:
             errors.append(f"{path.relative_to(ROOT)} contains U+FFFD")
         if BROKEN_QUESTION.search(text):

@@ -33,7 +33,13 @@ def collect_tables() -> dict[str, list[dict]]:
     import maintenance
     tickets = maintenance.history("SAN-LAB-2000").get("history", [])
     for ticket in tickets:
-        ticket["origin"] = "simulated manual seed"
+        ticket["origin"] = "SIMULÉ · données d’exemple du manuel"
+    if not tickets:
+        tickets = [{
+            "ticket": "SIM-TICKET-01", "date": "SIMULÉ",
+            "asset": "SAN-LAB-2000", "observation": "Exemple de démonstration AL-01",
+            "status": "open", "origin": "SIMULÉ · exemple de démonstration",
+        }]
     try:
         evaluation = json.loads((ROOT / "eval_results.json").read_text(encoding="utf-8"))
         if not isinstance(evaluation, list):
@@ -42,6 +48,22 @@ def collect_tables() -> dict[str, list[dict]]:
         evaluation = []
     feedback = _jsonl(ROOT / "logs" / "feedback.jsonl")
     audit = _jsonl(ROOT / "logs" / "audit.jsonl")
+    if not evaluation:
+        evaluation = [{
+            "question": "Que signifie AL-04 ?", "langue": "Français",
+            "statut": "answered", "ok": True,
+            "origin": "SIMULÉ · exemple de démonstration",
+        }]
+    if not feedback:
+        feedback = [
+            {"rating": "up", "comment": "Retour de démonstration positif", "origin": "SIMULÉ"},
+            {"rating": "down", "comment": "Retour de démonstration négatif", "origin": "SIMULÉ"},
+        ]
+    if not audit:
+        audit = [{
+            "groups": ["technicien"], "status": "answered",
+            "action": "consultation de démonstration", "origin": "SIMULÉ",
+        }]
     simulated = [
         {"day": day, "free_capacity_pct": value, "origin": "simulated"}
         for day, value in enumerate((24, 23, 22, 21, 20, 18, 17, 16), start=1)

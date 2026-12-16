@@ -221,46 +221,45 @@ def render_architecture_diagrams():
 
 
 def render_motion_banner():
-    """Petite animation JS décorative, sans accès aux données ni action métier."""
-    st.html(
-        """
-        <div class="vs-motion-wrap">
-          <canvas id="vs-network" aria-label="Animation décorative du réseau VigieSAN"></canvas>
-        </div>
-        <script>
-        (() => {
-          const canvas = document.getElementById("vs-network");
-          if (!canvas) return;
-          const ctx = canvas.getContext("2d");
-          let w = 0, h = 0, pts = [];
-          const resize = () => {
-            const r = canvas.getBoundingClientRect();
-            const d = Math.min(window.devicePixelRatio || 1, 2);
-            w = r.width; h = r.height; canvas.width = w*d; canvas.height = h*d;
-            ctx.setTransform(d,0,0,d,0,0);
-            pts = Array.from({length:22}, () => ({
-              x:Math.random()*w, y:Math.random()*h,
-              vx:(Math.random()-.5)*.22, vy:(Math.random()-.5)*.18
-            }));
-          };
-          const draw = () => {
-            ctx.clearRect(0,0,w,h);
-            for (let i=0;i<pts.length;i++) {
-              const p=pts[i]; p.x+=p.vx; p.y+=p.vy;
-              if(p.x<0||p.x>w)p.vx*=-1; if(p.y<0||p.y>h)p.vy*=-1;
-              for(let j=i+1;j<pts.length;j++){
-                const q=pts[j], dx=p.x-q.x, dy=p.y-q.y, d=Math.hypot(dx,dy);
-                if(d<115){ctx.strokeStyle="rgba(239,229,213,"+(1-d/115)*.25+")";
-                  ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();}
-              }
-              ctx.fillStyle="rgba(226,213,190,.72)";
-              ctx.beginPath();ctx.arc(p.x,p.y,2,0,Math.PI*2);ctx.fill();
-            }
-            requestAnimationFrame(draw);
-          };
-          resize(); window.addEventListener("resize",resize); draw();
-        })();
-        </script>
-        """,
-        unsafe_allow_javascript=True,
-    )
+    """Animation r\u00e9seau d\u00e9corative, isol\u00e9e dans un iframe local."""
+    import base64
+
+    document = """<!doctype html>
+<html><head><meta charset="utf-8"><style>
+html,body{margin:0;background:transparent}.vs-motion-wrap{height:86px;width:100%;overflow:hidden;border-radius:16px;background:linear-gradient(110deg,#4A1025,#70283F)}#vs-network{width:100%;height:86px;display:block}
+</style></head><body><div class="vs-motion-wrap"><canvas id="vs-network" aria-label="Animation d\u00e9corative du r\u00e9seau VigieSAN"></canvas></div>
+<script>
+(() => {
+  const canvas = document.getElementById("vs-network");
+  const ctx = canvas.getContext("2d");
+  let w = 0, h = 0, pts = [];
+  const resize = () => {
+    const r = canvas.getBoundingClientRect();
+    const d = Math.min(window.devicePixelRatio || 1, 2);
+    w = r.width; h = r.height; canvas.width = w*d; canvas.height = h*d;
+    ctx.setTransform(d,0,0,d,0,0);
+    pts = Array.from({length:22}, () => ({
+      x:Math.random()*w, y:Math.random()*h,
+      vx:(Math.random()-.5)*.22, vy:(Math.random()-.5)*.18
+    }));
+  };
+  const draw = () => {
+    ctx.clearRect(0,0,w,h);
+    for (let i=0;i<pts.length;i++) {
+      const p=pts[i]; p.x+=p.vx; p.y+=p.vy;
+      if(p.x<0||p.x>w)p.vx*=-1; if(p.y<0||p.y>h)p.vy*=-1;
+      for(let j=i+1;j<pts.length;j++){
+        const q=pts[j], dx=p.x-q.x, dy=p.y-q.y, d=Math.hypot(dx,dy);
+        if(d<115){ctx.strokeStyle="rgba(239,229,213,"+(1-d/115)*.25+")";
+          ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();}
+      }
+      ctx.fillStyle="rgba(226,213,190,.72)";
+      ctx.beginPath();ctx.arc(p.x,p.y,2,0,Math.PI*2);ctx.fill();
+    }
+    requestAnimationFrame(draw);
+  };
+  resize(); window.addEventListener("resize",resize); draw();
+})();
+</script></body></html>"""
+    source = "data:text/html;base64," + base64.b64encode(document.encode("utf-8")).decode("ascii")
+    st.iframe(source, height=96)

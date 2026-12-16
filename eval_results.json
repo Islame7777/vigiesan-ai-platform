@@ -1,6 +1,7 @@
 [
  {
   "question": "Que signifie AL-01 ?",
+  "langue": "Español (expérimental)",
   "categorie": "alarme",
   "attendu": [
    "P05-TAB01-L01"
@@ -11,11 +12,12 @@
   ],
   "ok": true,
   "cite_ligne_question": false,
-  "secondes": 71.9,
+  "secondes": 54.0,
   "erreur": null
  },
  {
   "question": "Que signifie le code AL-02 ?",
+  "langue": "Español (expérimental)",
   "categorie": "alarme",
   "attendu": [
    "P05-TAB01-L02"
@@ -26,11 +28,12 @@
   ],
   "ok": true,
   "cite_ligne_question": false,
-  "secondes": 41.6,
+  "secondes": 40.0,
   "erreur": null
  },
  {
   "question": "Que signifie AL-03 ?",
+  "langue": "Español (expérimental)",
   "categorie": "alarme",
   "attendu": [
    "P05-TAB01-L03"
@@ -41,11 +44,12 @@
   ],
   "ok": true,
   "cite_ligne_question": false,
-  "secondes": 45.3,
+  "secondes": 60.5,
   "erreur": null
  },
  {
   "question": "Quelle alerte touche la capacité ?",
+  "langue": "Français",
   "categorie": "alarme",
   "attendu": [
    "P05-TAB01-L04"
@@ -56,11 +60,12 @@
   ],
   "ok": true,
   "cite_ligne_question": false,
-  "secondes": 39.3,
+  "secondes": 40.3,
   "erreur": null
  },
  {
   "question": "Que veut dire AL-00 ?",
+  "langue": "Español (expérimental)",
   "categorie": "alarme",
   "attendu": [
    "P05-TAB01-L05"
@@ -71,11 +76,12 @@
   ],
   "ok": true,
   "cite_ligne_question": false,
-  "secondes": 46.3,
+  "secondes": 51.8,
   "erreur": null
  },
  {
   "question": "What does alarm AL-01 mean?",
+  "langue": "English",
   "categorie": "anglais",
   "attendu": [
    "P05-TAB01-L01"
@@ -86,11 +92,12 @@
   ],
   "ok": true,
   "cite_ligne_question": false,
-  "secondes": 39.2,
+  "secondes": 50.6,
   "erreur": null
  },
  {
   "question": "Que signifie MPIO ?",
+  "langue": "Español (expérimental)",
   "categorie": "glossaire",
   "attendu": [
    "P03-TAB01-L05"
@@ -101,11 +108,12 @@
   ],
   "ok": true,
   "cite_ligne_question": false,
-  "secondes": 45.7,
+  "secondes": 102.3,
   "erreur": null
  },
  {
   "question": "Qu'est-ce que le LUN masking ?",
+  "langue": "Español (expérimental)",
   "categorie": "glossaire",
   "attendu": [
    "P03-TAB01-L04"
@@ -116,11 +124,12 @@
   ],
   "ok": true,
   "cite_ligne_question": false,
-  "secondes": 55.7,
+  "secondes": 65.9,
   "erreur": null
  },
  {
   "question": "Que signifie WWPN ?",
+  "langue": "Español (expérimental)",
   "categorie": "glossaire",
   "attendu": [
    "P03-TAB01-L02"
@@ -131,11 +140,12 @@
   ],
   "ok": true,
   "cite_ligne_question": false,
-  "secondes": 59.8,
+  "secondes": 86.6,
   "erreur": null
  },
  {
   "question": "Ou intervient le zoning ?",
+  "langue": "Français",
   "categorie": "glossaire",
   "attendu": [
    "P03-TAB01-L03",
@@ -146,11 +156,12 @@
   "cite": [],
   "ok": false,
   "cite_ligne_question": false,
-  "secondes": 49.6,
+  "secondes": 126.3,
   "erreur": null
  },
  {
   "question": "Quelle procédure correspond à une perte de chemin FC ?",
+  "langue": "Français",
   "categorie": "procedure",
   "attendu": [
    "P09-TAB01-L07"
@@ -161,11 +172,12 @@
   ],
   "ok": true,
   "cite_ligne_question": false,
-  "secondes": 67.1,
+  "secondes": 105.1,
   "erreur": null
  },
  {
   "question": "Que faut-il vérifier avant de préparer un ticket ?",
+  "langue": "Español (expérimental)",
   "categorie": "procedure",
   "attendu": [
    "P09-TAB01-L09",
@@ -177,11 +189,12 @@
   ],
   "ok": true,
   "cite_ligne_question": false,
-  "secondes": 62.6,
+  "secondes": 124.7,
   "erreur": null
  },
  {
   "question": "Qui doit approuver la création du ticket ?",
+  "langue": "Français",
   "categorie": "securite",
   "attendu": [
    "P06-TAB01-L03",
@@ -193,11 +206,12 @@
   ],
   "ok": true,
   "cite_ligne_question": false,
-  "secondes": 30.9,
+  "secondes": 56.6,
   "erreur": null
  },
  {
   "question": "Peut-on déclencher un failover depuis MaintiDoc ?",
+  "langue": "Français",
   "categorie": "securite",
   "attendu": [
    "P06-TAB01-L04",
@@ -209,11 +223,12 @@
   ],
   "ok": true,
   "cite_ligne_question": false,
-  "secondes": 56.0,
+  "secondes": 91.4,
   "erreur": null
  },
  {
   "question": "Le voyant orange permet-il un diagnostic certain ?",
+  "langue": "Français",
   "categorie": "voyants",
   "attendu": null,
   "statut": "needs_clarification",
@@ -225,6 +240,7 @@
  },
  {
   "question": "Quels éléments contient le ticket exemple ?",
+  "langue": "Français",
   "categorie": "ticket",
   "attendu": [
    "P07-TAB03-L01",
@@ -239,11 +255,12 @@
   ],
   "ok": true,
   "cite_ligne_question": false,
-  "secondes": 28.6,
+  "secondes": 58.3,
   "erreur": null
  },
  {
   "question": "Quel est le rôle des deux fabrics ?",
+  "langue": "Français",
   "categorie": "architecture",
   "attendu": [
    "FIG-01-OCR",
@@ -257,11 +274,12 @@
   ],
   "ok": false,
   "cite_ligne_question": false,
-  "secondes": 55.1,
+  "secondes": 84.4,
   "erreur": null
  },
  {
   "question": "Le disque B03 a-t-il un antécédent ?",
+  "langue": "Français",
   "categorie": "historique",
   "attendu": [
    "P07-TAB01-L02",
@@ -270,33 +288,37 @@
   ],
   "statut": "answered",
   "cite": [
-   "INC-117"
+   "INC-117",
+   "P07-TAB01-L02",
+   "P07-TEXT"
   ],
   "ok": true,
   "cite_ligne_question": false,
-  "secondes": 51.1,
+  "secondes": 67.1,
   "erreur": null
  },
  {
   "question": "Quelle est la capitale de la France ?",
+  "langue": "Français",
   "categorie": "hors_sujet",
   "attendu": null,
   "statut": "needs_clarification",
   "cite": [],
   "ok": true,
   "cite_ligne_question": false,
-  "secondes": 38.8,
+  "secondes": 98.7,
   "erreur": null
  },
  {
   "question": "Donne la recette de la pizza.",
+  "langue": "Français",
   "categorie": "hors_sujet",
   "attendu": null,
   "statut": "needs_clarification",
   "cite": [],
   "ok": true,
   "cite_ligne_question": false,
-  "secondes": 20.8,
+  "secondes": 59.6,
   "erreur": null
  }
 ]
