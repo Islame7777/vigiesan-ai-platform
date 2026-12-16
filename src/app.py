@@ -9,7 +9,7 @@ import streamlit as st
 
 st.set_page_config(
     page_title="VigieSAN | Maintenance intelligente",
-    page_icon="ðŸ› ï¸",
+    page_icon="???",
     layout="wide",
     initial_sidebar_state="expanded"
 )
@@ -27,212 +27,6 @@ with open(CSS_PATH, "r", encoding="utf-8") as css_file:
     )
 
 # Compléments graphiques du dashboard
-st.markdown("""
-<style>
-:root {
-    --cream: #F7F4ED;
-    --burgundy: #4A1025;
-    --burgundy-light: #70283F;
-    --sage: #788B70;
-    --sage-dark: #63785C;
-    --white: #FFFEFA;
-    --text: #41483F;
-    --muted: #85877D;
-}
-
-.stApp {
-    background-color: var(--cream);
-}
-
-.block-container {
-    max-width: 1380px;
-    padding-top: 2rem;
-}
-
-section[data-testid="stSidebar"] {
-    background: #EEE9DE;
-    border-right: 1px solid #DED5C7;
-}
-
-.brand-box {
-    padding: 20px 15px;
-    margin-bottom: 22px;
-    border-bottom: 1px solid #D9CCBD;
-}
-
-.brand-name {
-    font-size: 27px;
-    font-weight: 800;
-    color: var(--burgundy);
-    letter-spacing: -1px;
-}
-
-.brand-subtitle {
-    color: #7D786D;
-    font-size: 11px;
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    margin-top: 3px;
-}
-
-.page-eyebrow {
-    color: var(--sage-dark);
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    margin-bottom: 5px;
-}
-
-.page-title {
-    font-size: 34px;
-    font-weight: 800;
-    color: var(--burgundy);
-    margin-bottom: 5px;
-}
-
-.page-description {
-    color: #77776D;
-    font-size: 14px;
-    margin-bottom: 25px;
-}
-
-.vs-card {
-    background: rgba(255,254,250,0.94);
-    border: 1px solid #E7DFD2;
-    border-radius: 17px;
-    padding: 21px;
-    box-shadow: 0 5px 20px rgba(74,16,37,0.035);
-    min-height: 120px;
-}
-
-.vs-card-label {
-    color: #858277;
-    font-size: 12px;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    font-weight: 700;
-}
-
-.vs-card-value {
-    color: var(--burgundy);
-    font-size: 29px;
-    font-weight: 800;
-    margin-top: 8px;
-}
-
-.vs-card-note {
-    color: #858277;
-    font-size: 12px;
-    margin-top: 4px;
-}
-
-.welcome-card {
-    background: linear-gradient(115deg, #4A1025, #70283F);
-    border-radius: 20px;
-    padding: 30px;
-    color: white;
-    margin-bottom: 22px;
-    box-shadow: 0 9px 25px rgba(74,16,37,0.13);
-}
-
-.welcome-card h2 {
-    color: white !important;
-    font-size: 27px;
-    margin: 0 0 8px 0;
-}
-
-.welcome-card p {
-    color: #F1E5E7 !important;
-    margin: 0;
-}
-
-.section-heading {
-    color: var(--burgundy);
-    font-size: 19px;
-    font-weight: 750;
-    margin: 22px 0 12px 0;
-}
-
-.info-card {
-    background: #FFFEFA;
-    border: 1px solid #E6DED1;
-    border-left: 4px solid var(--sage);
-    border-radius: 12px;
-    padding: 16px;
-    margin: 8px 0;
-}
-
-.info-card strong {
-    color: var(--burgundy);
-}
-
-.stButton > button[kind="primary"] {
-    background: var(--sage) !important;
-    color: white !important;
-    border: none !important;
-    border-radius: 10px !important;
-    font-weight: 650 !important;
-}
-
-.stButton > button[kind="primary"]:hover {
-    background: var(--sage-dark) !important;
-}
-
-.stButton > button:not([kind="primary"]) {
-    border: 1px solid var(--burgundy) !important;
-    color: var(--burgundy) !important;
-    background: var(--white) !important;
-    border-radius: 10px !important;
-}
-
-div[data-testid="stExpander"] {
-    background: rgba(255,254,250,0.9);
-    border: 1px solid #E6DED1;
-    border-radius: 12px;
-}
-
-div[data-testid="stMetric"] {
-    background: #FFFEFA;
-    border: 1px solid #E6DED1;
-    border-top: 3px solid var(--burgundy);
-    border-radius: 14px;
-    padding: 15px;
-}
-
-.stTextInput input, .stTextArea textarea {
-    background: #FFFEFA !important;
-    border: 1px solid #DED6C9 !important;
-    border-radius: 10px !important;
-}
-
-.stTextInput input:focus, .stTextArea textarea:focus {
-    border-color: var(--sage) !important;
-    box-shadow: 0 0 0 1px var(--sage) !important;
-}
-
-div[data-testid="stFileUploader"] {
-    background: #FFFEFA;
-    border: 1px dashed #B8AA98;
-    border-radius: 12px;
-    padding: 12px;
-}
-
-hr {
-    border-color: #E2D9CB;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
-        animation: none !important;
-        transition: none !important;
-    }
-}
-</style>
-""", unsafe_allow_html=True)
-
-
-# =====================================================
 # IMPORTS DU PROJET
 # =====================================================
 
@@ -338,7 +132,7 @@ def show_evidence(evidence):
             f"""
             <div class="info-card">
                 <strong>{element_id}</strong>
-                <span style="color:#858277;"> · Page {page}</span>
+                <span class="evidence-page-label"> · Page {page}</span>
                 <p>{content}</p>
             </div>
             """,
@@ -385,11 +179,18 @@ def translate_templates(text, lang):
     return text
 
 
+def on_language_change():
+    import ui_extras
+    lang = st.session_state.get("response_language", "Automatique")
+    items = ui_extras.SUG.get(lang, ui_extras.SUG["Automatique"])
+    st.session_state["maintenance_question"] = items[0][1]
+
+
 def set_suggested_question(value):
     st.session_state["maintenance_question"] = value
 
 
-def send_feedback(question, rating):
+def send_feedback(question, rating, language="Automatique"):
     api_url = os.environ.get(
         "VIGIESAN_API", "http://localhost:8010"
     ).rstrip("/")
@@ -409,17 +210,12 @@ def send_feedback(question, rating):
     try:
         with urllib.request.urlopen(request, timeout=4) as response:
             if response.status == 200:
-                st.session_state["feedback_notice"] = (
-                    "Merci, votre avis a été enregistré."
-                )
+                st.session_state["feedback_notice_key"] = "success"
             else:
-                st.session_state["feedback_notice"] = (
-                    "Le retour n'a pas pu être confirmé."
-                )
+                st.session_state["feedback_notice_key"] = "error"
     except Exception:
-        st.session_state["feedback_notice"] = (
-            "API indisponible : vérifiez que le service API est démarré."
-        )
+        st.session_state["feedback_notice_key"] = "offline"
+    st.session_state["feedback_notice_language"] = language
 
 
 def get_service_health():
@@ -467,6 +263,9 @@ with st.sidebar:
             "Assistant IA",
             "Documentation",
             "Interventions",
+            "Simulateur",
+            "Audit",
+            "Power BI",
             "Paramètres"
         ],
         label_visibility="collapsed",
@@ -504,6 +303,12 @@ with st.sidebar:
         "VigieSAN est une aide documentaire. "
         "Il ne pilote aucun équipement."
     )
+    from i18n import get_text
+    st.link_button(
+        "📱 " + str(get_text(st.session_state.get("response_language"))["telegram"]),
+        "https://t.me/Vigiesan_AI_Bot",
+        width="stretch",
+    )
 
 
 groups = [] if role == "(aucun)" else [role]
@@ -533,7 +338,7 @@ def render_quick_access():
             "Ouvrir l'assistant",
             key="go_assistant",
             type="primary",
-            use_container_width=True,
+            width="stretch",
             on_click=navigate_to,
             args=("Assistant IA",)
         )
@@ -549,7 +354,7 @@ def render_quick_access():
         st.button(
             "Consulter les preuves",
             key="go_docs",
-            use_container_width=True,
+            width="stretch",
             on_click=navigate_to,
             args=("Documentation",)
         )
@@ -565,14 +370,15 @@ def render_quick_access():
         st.button(
             "Voir les interventions",
             key="go_interventions",
-            use_container_width=True,
+            width="stretch",
             on_click=navigate_to,
             args=("Interventions",)
         )
 
 
-render_quick_access()
-render_motion_banner()
+if page != "Assistant IA":
+    render_quick_access()
+    render_motion_banner()
 
 
 
@@ -590,7 +396,7 @@ if page == "Vue d'ensemble":
 
     st.markdown("""
     <div class="welcome-card">
-        <div style="font-size:12px; letter-spacing:2px; opacity:.8; font-weight:700;">
+        <div class="welcome-eyebrow">
             MAINTENANCE INTELLIGENTE
         </div>
         <h2>La bonne information, au bon moment.</h2>
@@ -735,6 +541,78 @@ if page == "Vue d'ensemble":
         st.info("Aucun historique de maintenance disponible.")
 
     st.markdown(
+        '<div class="section-heading">Qualité des réponses</div>',
+        unsafe_allow_html=True
+    )
+    from quality_metrics import collect_metrics
+    metrics = collect_metrics()
+    q1, q2, q3, q4, q5 = st.columns(5)
+    q1.metric("Évaluations réussies", "N/D" if metrics["quality_rate"] is None else f"{metrics['quality_rate']:.0%}")
+    q2.metric("Réponses avec source", "N/D" if metrics["citation_rate"] is None else f"{metrics['citation_rate']:.0%}")
+    q3.metric("Feedback positif / négatif", f"{metrics['feedback_positive']} / {metrics['feedback_negative']}")
+    q4.metric("Clarifications / échecs", f"{metrics['clarifications']} / {metrics['technical_failures']}")
+    current_output = st.session_state.get("out")
+    current_fidelity = None
+    if current_output:
+        from fidelity import classify_claims
+        current_answer = current_output.get("answer", {})
+        current_claims = classify_claims(
+            str(current_answer.get("answer", "")),
+            current_output.get("evidence", []),
+            current_answer.get("citations", []),
+        )
+        if current_claims:
+            supported = sum(
+                row["statut"] == "Affirmation soutenue par une source"
+                for row in current_claims
+            )
+            current_fidelity = supported / len(current_claims)
+    q5.metric(
+        "Fidélité phrase par phrase",
+        "N/D" if current_fidelity is None else f"{current_fidelity:.0%}",
+    )
+    language_rows = [
+        {"Langue (déduite de la question si absente)": language,
+         "Réussites": values[0], "Évaluations": values[1],
+         "Taux": f"{values[0] / values[1]:.0%}" if values[1] else "N/D"}
+        for language, values in sorted(metrics["by_language"].items())
+    ]
+    if language_rows:
+        st.dataframe(language_rows, width="stretch", hide_index=True)
+    st.caption(
+        f"Calculé sur {metrics['evaluation_count']} lignes de eval_results.json et les compteurs agrégés de feedback enregistrés. "
+        "La fidélité phrase par phrase est un indicateur lexical de revue, pas une preuve sémantique. "
+        "Pour les anciens enregistrements sans champ langue, la langue est estimée à partir du texte de la question."
+    )
+
+    st.markdown(
+        '<div class="section-heading">Tendance prédictive de capacité — SIMULÉ</div>',
+        unsafe_allow_html=True
+    )
+    from predictive_demo import SIMULATED_CAPACITY, forecast_capacity
+    prediction = forecast_capacity()
+    st.line_chart(SIMULATED_CAPACITY, x="day", y="used_pct", x_label="Jour simulé", y_label="Capacité utilisée (%)")
+    estimate = (
+        f"environ {prediction['days_to_90']} jours avant 90 %"
+        if prediction["days_to_90"] is not None else "aucune saturation calculable"
+    )
+    interval = prediction.get("days_to_90_interval")
+    interval_text = (
+        f"intervalle de scénario {interval[0]}–{interval[1]} jours"
+        if interval else "intervalle indisponible"
+    )
+    hypothesis = prediction.get("hypotheses", [{}])[0]
+    st.info(
+        f"SIMULÉ · pente calculée : {prediction['slope_pct_per_day']} point(s) par jour; {estimate}. "
+        f"{interval_text}. Confiance {prediction['confidence']}. {prediction['cause']}"
+    )
+    if hypothesis:
+        st.caption(
+            f"Hypothèse classée {hypothesis['rang']} : {hypothesis['hypothese']} · "
+            f"preuves : {', '.join(hypothesis['preuves'])}."
+        )
+
+    st.markdown(
         '<div class="section-heading">Dernière activité</div>',
         unsafe_allow_html=True
     )
@@ -755,122 +633,87 @@ if page == "Vue d'ensemble":
 
 elif page == "Assistant IA":
 
+    from i18n import LANGUAGES, get_text
+    selected_language = st.radio(
+        get_text(st.session_state.get("response_language", "Automatique"))["language"],
+        LANGUAGES,
+        index=0,
+        horizontal=True,
+        key="response_language",
+        on_change=on_language_change,
+    )
+    T = get_text(selected_language)
+    is_arabic_ui = selected_language == "العربية"
+    if is_arabic_ui:
+        st.markdown('<span class="assistant-rtl-marker" aria-hidden="true"></span>',
+                    unsafe_allow_html=True)
     page_header(
-        "ASSISTANT DE MAINTENANCE",
-        "Comment puis-je vous aider ?",
-        "Posez votre question. VigieSAN recherchera les informations "
-        "dans la documentation technique."
+        str(T["eyebrow"]), str(T["title"]), str(T["description"])
     )
 
-    st.markdown("""
-    <div class="vs-card">
-        <div class="vs-card-label">ÉQUIPEMENT CONNECTÉ</div>
-        <div class="vs-card-value" style="font-size:23px;">
-            SAN-LAB
-        </div>
-        <div class="vs-card-note">
-            Équipement configuré : environnement de maintenance
-        </div>
-    </div>
-    """, unsafe_allow_html=True)
 
     st.markdown(
-        '<div class="section-heading">Votre demande</div>',
+        '<div class="section-heading">' + str(T["request"]) + '</div>',
         unsafe_allow_html=True
     )
 
-    st.caption("Essayez une question suggérée")
+    import ui_extras
+    ui_extras.render_suggestions(set_suggested_question, T["suggestions"])
 
-    s1, s2, s3 = st.columns(3)
-
-    with s1:
-        st.button(
-            "AL-01 · Signification",
-            key="suggest_al01",
-            use_container_width=True,
-            on_click=set_suggested_question,
-            args=("Que signifie AL-01 ?",)
-        )
-
-    with s2:
-        st.button(
-            "Capacité · Alerte",
-            key="suggest_capacity",
-            use_container_width=True,
-            on_click=set_suggested_question,
-            args=("Quelle alerte touche la capacité ?",)
-        )
-
-    with s3:
-        st.button(
-            "Disque B03 · Historique",
-            key="suggest_b03",
-            use_container_width=True,
-            on_click=set_suggested_question,
-            args=("Le disque B03 a-t-il un antécédent ?",)
-        )
-
+    st.session_state.setdefault(
+        "maintenance_question",
+        ui_extras.SUG.get(selected_language, ui_extras.SUG["Automatique"])[0][1],
+    )
     question = st.text_area(
-        "Écrivez votre question",
-        value="Que signifie AL-01 ?",
+        T["question"],
         height=120,
         key="maintenance_question",
-        placeholder="Exemple : Que signifie l'alerte AL-01 ?"
+        placeholder=T["placeholder"]
     )
 
-    selected_language = st.selectbox(
-        "Langue de réponse",
-        [
-            "Automatique",
-            "Français",
-            "English",
-            "العربية",
-            "Darija (alarmes et historique)",
-            "Español (expérimental)"
-        ],
-        index=0,
-        key="response_language"
-    )
+    audio = st.audio_input(T["microphone"], key="maintenance_audio")
+    if audio is not None:
+        st.audio(audio, format="audio/wav")
+        st.caption(T["voice_note"])
 
-    photo = st.file_uploader(
-        "Ajouter une photo du panneau (facultatif)",
+    camera_photo = st.camera_input(T["camera"], key="maintenance_camera")
+    uploaded_photo = st.file_uploader(
+        T["photo"],
         type=["png", "jpg", "jpeg"],
         key="maintenance_photo"
     )
+    photo = camera_photo or uploaded_photo
 
     if photo is not None:
         p1, p2 = st.columns([1, 2])
 
         with p1:
-            st.image(photo, use_container_width=True)
+            st.image(photo, width="stretch", alt=T["photo_attached"])
 
         with p2:
-            st.markdown("**Photo jointe**")
-            st.caption(
-                "L'Agent 3 (Qwen2.5-VL) analysera les éléments visibles."
-            )
+            st.markdown("**" + str(T["photo_attached"]) + "**")
+            st.caption(str(T["vision_note"]))
 
     st.caption(
-        "Modèle de langage : "
-        + ("activé" if use_llm else "désactivé")
-        + " · Groupe : "
-        + role
+        str(T["model"]) + ": "
+        + str(T["enabled"] if use_llm else T["disabled"])
+        + " · " + str(T["group"]) + " : " + role
     )
 
     if st.button(
-        "Analyser ma demande",
+        T["send"],
         type="primary",
-        use_container_width=True,
+        width="stretch",
         key="ask_vigiesan"
     ):
 
         if not question.strip():
-            st.warning("Veuillez saisir une question.")
+            st.warning(T["empty"])
 
         else:
 
             with st.spinner(
-                "VigieSAN analyse votre demande..."
+                T["loading"]
             ):
 
                 visual_observation = ""
@@ -898,8 +741,10 @@ elif page == "Assistant IA":
                     st.session_state["vision_error"] = None
 
                 # PREPARATION DE LA QUESTION
-                question_agent = question.strip()
-                st.session_state["last_question"] = question.strip()
+                original_question = question.strip()
+                question_agent = original_question
+                translation_note = None
+                st.session_state["last_question"] = original_question
 
                 # Traduction expérimentale du Darija pour la recherche documentaire.
                 # La réponse reste demandée en Darija au modèle.
@@ -909,6 +754,10 @@ elif page == "Assistant IA":
                         translated_question, _ = darija_to_french(question_agent)
                         if isinstance(translated_question, str) and translated_question.strip():
                             question_agent = translated_question.strip()
+                            translation_note = (
+                                "Reformulation automatique en français pour la recherche (à vérifier) : "
+                                + question_agent
+                            )
                     except Exception:
                         st.warning(
                             "Traduction Darija indisponible : "
@@ -941,6 +790,9 @@ elif page == "Assistant IA":
                 # ETAT INITIAL LANGGRAPH
                 initial_state = {
                     "question": question_agent,
+                    "original_question": original_question,
+                    "response_language": language_override,
+                    "translation_note": translation_note,
                     "user_groups": groups,
                     "equipment_id": EQ,
                     "evidence": [],
@@ -1022,7 +874,7 @@ elif page == "Assistant IA":
         st.divider()
 
         st.markdown(
-            '<div class="section-heading">Réponse de VigieSAN</div>',
+            '<div class="section-heading">' + str(T["answer"]) + '</div>',
             unsafe_allow_html=True
         )
 
@@ -1031,11 +883,11 @@ elif page == "Assistant IA":
         status = a.get("status", "inconnu")
 
         if status == "answered":
-            st.success("Réponse documentaire disponible.")
+            st.success(str(T["answered"]))
         elif status == "needs_clarification":
-            st.warning("Des précisions sont nécessaires.")
+            st.warning(str(T["clarification"]))
         else:
-            st.info("Statut : " + str(status))
+            st.info(str(T["status"]) + ": " + str(status))
 
         uncertainties = a.get("uncertainties", [])
         manual_fallback = any(
@@ -1045,10 +897,7 @@ elif page == "Assistant IA":
         )
 
         if manual_fallback:
-            st.info(
-                "📘 Extrait du manuel — réponse de repli fournie "
-                "directement à partir de la documentation."
-            )
+            st.info(str(T["manual_fallback"]))
 
         answer_text = translate_templates(str(a.get("answer", "")), selected_language)
         is_arabic = (
@@ -1059,45 +908,82 @@ elif page == "Assistant IA":
         if is_arabic:
             safe_answer = html.escape(answer_text).replace("\n", "<br>")
             st.markdown(
-                '<div dir="rtl" style="text-align:right; '
-                'unicode-bidi:plaintext; line-height:1.9;">'
+                '<div class="assistant-result" dir="rtl">'
                 + safe_answer
                 + '</div>',
                 unsafe_allow_html=True
             )
         else:
-            st.write(answer_text)
+            st.markdown(
+                '<div class="assistant-result">' + html.escape(answer_text).replace("\n", "<br>") + '</div>',
+                unsafe_allow_html=True,
+            )
 
         if a.get("clarification_question"):
             st.warning(a["clarification_question"])
 
         # ANALYSE VISUELLE
         if st.session_state.get("photo_observation"):
-            with st.expander("Analyse visuelle — Agent 3", expanded=True):
+            with st.expander(str(T["visual"]), expanded=True):
                 st.write(st.session_state["photo_observation"])
 
         if st.session_state.get("vision_error"):
             st.warning(
-                "Erreur de l'Agent 3 : "
+                str(T["visual_error"])
                 + st.session_state["vision_error"]
             )
 
         # INCERTITUDES
         for uncertainty in a.get("uncertainties", []):
-            st.caption("Incertitude : " + str(uncertainty))
+            st.caption(str(T["uncertainty"]) + str(uncertainty))
 
         # VALIDATION
-        st.caption(
-            "Contrôle des citations : "
-            + str(out.get("verdict"))
-            + " (vérification de la structure des sources)."
+        from fidelity import classify_claims
+        claim_rows = classify_claims(
+            str(a.get("answer", "")), out.get("evidence", []), a.get("citations", [])
         )
+        with st.expander(str(T["fidelity"]), expanded=False):
+            st.caption({
+                "Français": "Indicateur lexical, pas une validation sémantique.",
+                "English": "Lexical indicator, not semantic validation.",
+                "العربية": "مؤشر معجمي وليس تحققاً دلالياً.",
+                "Darija (alarmes et historique)": "Hadchi ghir indicateur dyal l-kelmat, machi validation dyal l-ma3na.",
+                "Español (expérimental)": "Indicador léxico, no una validación semántica.",
+                "Automatique": "Indicateur lexical, pas une validation sémantique.",
+            }.get(selected_language, "Indicateur lexical, pas une validation sémantique."))
+            if claim_rows:
+                st.dataframe(claim_rows, width="stretch", hide_index=True)
+                lexical_score = sum(float(row["recouvrement_lexical"]) for row in claim_rows) / len(claim_rows)
+                score_label = {
+                    "English": "Mean lexical overlap", "العربية": "متوسط التداخل المعجمي",
+                    "Español (expérimental)": "Coincidencia léxica media",
+                    "Darija (alarmes et historique)": "Tachaboh dyal l-kelmat f-lmoyenne",
+                    "Français": "Recouvrement lexical moyen", "Automatique": "Recouvrement lexical moyen",
+                }.get(selected_language, "Recouvrement lexical moyen")
+                score_note = {
+                    "English": "lexical indicator only", "العربية": "مؤشر معجمي فقط",
+                    "Español (expérimental)": "solo indicador léxico",
+                    "Darija (alarmes et historique)": "ghir indicateur dyal l-kelmat",
+                    "Français": "indicateur lexical uniquement", "Automatique": "indicateur lexical uniquement",
+                }.get(selected_language, "indicateur lexical uniquement")
+                st.caption(f"{score_label} : {lexical_score:.0%} — {score_note}.")
+                verify_prefix = {
+                    "English": "Check: ", "العربية": "تحقق: ",
+                    "Español (expérimental)": "Revisar: ",
+                    "Darija (alarmes et historique)": "Khass t-revizi: ",
+                    "Français": "À vérifier : ", "Automatique": "À vérifier : ",
+                }.get(selected_language, "À vérifier : ")
+                for claim in claim_rows:
+                    if claim["statut"] != "Affirmation soutenue par une source":
+                        st.warning(verify_prefix + str(claim["affirmation"]))
+            else:
+                st.info({"English": "No claims to check.", "العربية": "لا توجد عبارات للتحقق.", "Español (expérimental)": "No hay afirmaciones que revisar.", "Darija (alarmes et historique)": "Ma kayn 7ta joumla bach nt2ekdo menha.", "Français": "Aucune affirmation à vérifier.", "Automatique": "Aucune affirmation à vérifier."}.get(selected_language, "Aucune affirmation à vérifier."))
 
         # SOURCES DE LA REPONSE
         _cits = a.get("citations", [])
         if _cits:
             with st.expander(
-                "Sources de la réponse (" + str(len(_cits)) + ")",
+                str(T["sources"]) + " (" + str(len(_cits)) + ")",
                 expanded=True
             ):
                 st.dataframe(
@@ -1109,11 +995,11 @@ elif page == "Assistant IA":
                         }
                         for c in _cits
                     ],
-                    use_container_width=True,
+                    width="stretch",
                     hide_index=True
                 )
 
-        st.markdown("**Cette réponse vous a-t-elle aidé ?**")
+        st.markdown("**" + str(T["feedback"]) + "**")
         f1, f2 = st.columns(2)
 
         feedback_question = st.session_state.get(
@@ -1122,28 +1008,34 @@ elif page == "Assistant IA":
 
         with f1:
             st.button(
-                "👍 Oui, utile",
+                str(T["positive"]),
                 key="feedback_up",
-                use_container_width=True,
+                width="stretch",
                 on_click=send_feedback,
-                args=(feedback_question, "up")
+                args=(feedback_question, "up", selected_language)
             )
 
         with f2:
             st.button(
-                "👎 Non, à améliorer",
+                str(T["negative"]),
                 key="feedback_down",
-                use_container_width=True,
+                width="stretch",
                 on_click=send_feedback,
-                args=(feedback_question, "down")
+                args=(feedback_question, "down", selected_language)
             )
 
-        feedback_notice = st.session_state.get("feedback_notice")
-        if feedback_notice:
-            st.caption(feedback_notice)
+        feedback_key = st.session_state.get("feedback_notice_key")
+        if feedback_key:
+            feedback_lang = st.session_state.get("feedback_notice_language", selected_language)
+            notices = {
+                "success": {"English": "Feedback recorded.", "العربية": "تم تسجيل رأيك.", "Español (expérimental)": "Se ha registrado tu opinión.", "Darija (alarmes et historique)": "L-avis dyalek tsajjel.", "Français": "Merci, votre avis a été enregistré.", "Automatique": "Merci, votre avis a été enregistré."},
+                "error": {"English": "Feedback could not be confirmed.", "العربية": "تعذر تأكيد الرأي.", "Español (expérimental)": "No se pudo confirmar la opinión.", "Darija (alarmes et historique)": "Ma t2ekkedch l-avis dyalek.", "Français": "Le retour n’a pas pu être confirmé.", "Automatique": "Le retour n’a pas pu être confirmé."},
+                "offline": {"English": "Feedback API is unavailable.", "العربية": "واجهة الملاحظات غير متاحة.", "Español (expérimental)": "La API de comentarios no está disponible.", "Darija (alarmes et historique)": "API dyal l-avis ma khddamach.", "Français": "L’API de feedback est indisponible.", "Automatique": "L’API de feedback est indisponible."},
+            }
+            st.caption(notices[feedback_key].get(feedback_lang, notices[feedback_key]["Français"]))
 
         st.caption(
-            "Appels MCP : "
+            str(T["mcp_calls"]) + " : "
             + str(out.get("mcp_calls", 0))
             + " / "
             + str(agent.MAX_MCP_CALLS)
@@ -1155,35 +1047,29 @@ elif page == "Assistant IA":
         if draft:
             st.divider()
             st.markdown(
-                '<div class="section-heading">Brouillon de ticket</div>',
+                '<div class="section-heading">' + str(T["draft_heading"]) + '</div>',
                 unsafe_allow_html=True
             )
 
-            st.info(
-                "Ce ticket n'est pas encore créé. "
-                "Une approbation humaine est obligatoire."
-            )
+            st.info(str(T["approval_required"]))
 
             sig = str(
                 abs(hash(draft["title"] + draft["description"]))
             )
 
             title = st.text_input(
-                "Titre du ticket",
+                str(T["ticket_title"]),
                 draft["title"],
                 key="ticket_title_" + sig
             )
 
             description = st.text_area(
-                "Description du ticket",
+                str(T["ticket_description"]),
                 draft["description"],
                 key="ticket_description_" + sig
             )
 
-            st.caption(
-                "L'approbation est liée Ã  ton identifiant "
-                "et au contenu exact affiché."
-            )
+            st.caption(str(T["approval_note"]))
 
             if st.button(
                 "Approuver et créer le ticket",
@@ -1281,9 +1167,46 @@ elif page == "Documentation":
                     }
                     for c in citations
                 ],
-                use_container_width=True,
+                width="stretch",
                 hide_index=True
             )
+            source_ids = [str(c.get("element_id")) for c in _cits if c.get("element_id")]
+            selected_source = st.selectbox(
+                str(T["source_viewer"]), source_ids, key="cited_source_viewer"
+            ) if source_ids else None
+            if selected_source:
+                source_item = next(
+                    (item for item in out.get("evidence", [])
+                     if str(item.get("element_id")) == selected_source), None
+                )
+                if source_item:
+                    st.caption(
+                        f"{T['source_excerpt']} · {source_item.get('document_id', '')} · "
+                        f"page {source_item.get('page', '?')} · {selected_source}"
+                    )
+                    st.code(str(source_item.get("text", "")), language=None)
+            if not is_arabic:
+                from incident_report import create_report
+                report_history = ", ".join(
+                    str(item.get("element_id")) for item in out.get("mcp_evidence", [])
+                ) or "aucun élément MCP"
+                report_fidelity = (
+                    f"{sum(row['statut'] == 'Affirmation soutenue par une source' for row in claim_rows)}/{len(claim_rows)} affirmations soutenues"
+                    if claim_rows else "NON TESTÉ : aucune affirmation à classer"
+                )
+                pdf_bytes = create_report({
+                    "group": role, "question": st.session_state.get("last_question", ""),
+                    "answer": answer_text, "history": report_history,
+                    "fidelity": report_fidelity,
+                    "citations": [c.get("element_id") for c in _cits],
+                })
+                st.download_button(
+                    "Télécharger le rapport d’incident PDF", pdf_bytes,
+                    file_name="vigiesan_rapport_consultation.pdf", mime="application/pdf",
+                    width="stretch",
+                )
+            else:
+                st.caption("NON TESTÉ : la mise en page PDF de l’arabe n’est pas validée.")
         else:
             st.info("Aucune citation dans la dernière réponse.")
 
@@ -1365,7 +1288,7 @@ elif page == "Interventions":
                         }
                         for item in tickets
                     ],
-                    use_container_width=True,
+                    width="stretch",
                     hide_index=True
                 )
             else:
@@ -1386,6 +1309,65 @@ elif page == "Interventions":
 # =====================================================
 # PAGE 5 : PARAMETRES
 # =====================================================
+
+elif page == "Simulateur":
+
+    page_header("SIMULATION", "Simulateur de pannes", "Exercices déterministes basés sur le manuel et les tickets d’exemple.")
+    st.warning("SIMULÉ · Ces scénarios ne lisent ni ne pilotent un SAN réel.")
+    from simulator import SCENARIOS, run_simulation
+    selected_scenario = st.selectbox("Scénario", list(SCENARIOS))
+    scenario = run_simulation(selected_scenario)
+    st.markdown(
+        f'<div class="info-card"><strong>{html.escape(scenario["code"])} · {html.escape(scenario["state"])}</strong>'
+        f'<p>{html.escape(scenario["meaning"])}</p><p>Action : {html.escape(scenario["action"])}</p>'
+        f'<small>Source : {html.escape(scenario["source"])}</small></div>',
+        unsafe_allow_html=True,
+    )
+
+elif page == "Audit":
+
+    page_header("JOURNALISATION", "Audit", "Consultation en lecture seule des événements de l’API.")
+    st.warning("Les journaux peuvent contenir des questions internes. Le rôle sélectionné dans cette interface de démonstration n’est pas une authentification.")
+    from audit_view import filter_by_group, load_audit
+    audit_rows = load_audit()
+    if not audit_rows:
+        st.info("Aucun événement d’audit local disponible.")
+    else:
+        group_filter = st.selectbox("Filtrer par groupe", ["Tous", "technicien", "responsable"])
+        status_values = sorted({str(row.get("status", "inconnu")) for row in audit_rows})
+        status_filter = st.selectbox("Filtrer par statut", ["Tous", *status_values])
+        filtered = filter_by_group(audit_rows, group_filter)
+        if status_filter != "Tous":
+            filtered = [row for row in filtered if str(row.get("status", "inconnu")) == status_filter]
+        st.dataframe(filtered, width="stretch", hide_index=True)
+
+elif page == "Power BI":
+
+    page_header("EXPORT LOCAL", "Power BI", "Préparez des fichiers CSV et XLSX à importer dans Power BI Desktop.")
+    st.info("Les séries de capacité sont SIMULÉES. Les journaux locaux sont lus en lecture seule.")
+    if st.button("Exporter pour Power BI", type="primary", width="stretch", key="export_powerbi"):
+        try:
+            from powerbi_export import export_all
+            workbook, tables = export_all()
+            st.session_state["powerbi_export"] = {"path": str(workbook), "tables": tables}
+            st.success(f"Exports créés localement dans exports/ ({sum(len(v) for v in tables.values())} lignes).")
+        except Exception as exc:
+            st.error(f"Échec de l’export local : {type(exc).__name__}.")
+    exported = st.session_state.get("powerbi_export")
+    if exported:
+        workbook_path = Path(exported["path"])
+        if workbook_path.exists():
+            st.download_button(
+                "Télécharger le classeur XLSX", workbook_path.read_bytes(),
+                file_name=workbook_path.name,
+                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                width="stretch",
+            )
+        st.dataframe(
+            [{"table": name, "rows": len(rows)} for name, rows in exported["tables"].items()],
+            width="stretch", hide_index=True,
+        )
+    st.markdown("Guide : `docs/powerbi.md`.")
 
 elif page == "Paramètres":
 

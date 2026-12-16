@@ -53,7 +53,7 @@ def render_overview_charts(history):
             ))
             fig.update_layout(title="Interventions par date")
             fig.update_yaxes(title="Nombre", rangemode="tozero", dtick=1)
-            st.plotly_chart(_layout(fig), use_container_width=True,
+            st.plotly_chart(_layout(fig), width="stretch",
                             config={"displayModeBar": False, "responsive": True})
         else:
             st.info("Aucune donnée d'historique disponible.")
@@ -74,7 +74,7 @@ def render_overview_charts(history):
             fig.update_layout(title="Répartition par équipement")
             fig.update_xaxes(title="Nombre", rangemode="tozero", dtick=1)
             fig.update_yaxes(title="")
-            st.plotly_chart(_layout(fig), use_container_width=True,
+            st.plotly_chart(_layout(fig), width="stretch",
                             config={"displayModeBar": False, "responsive": True})
         else:
             st.info("Aucune donnée d'équipement disponible.")
@@ -100,7 +100,7 @@ def render_ticket_charts(tickets):
             ))
             fig.update_layout(title="Répartition des statuts",
                               showlegend=True)
-            st.plotly_chart(_layout(fig), use_container_width=True,
+            st.plotly_chart(_layout(fig), width="stretch",
                             config={"displayModeBar": False, "responsive": True})
             if len(counts) == 1 and "ouvert" in counts:
                 st.caption("Tous les tickets retournés sont ouverts. Le système ne gère pas encore la clôture.")
@@ -119,7 +119,7 @@ def render_ticket_charts(tickets):
             ))
             fig.update_layout(title="Volume de tickets par équipement")
             fig.update_yaxes(title="Tickets", rangemode="tozero", dtick=1)
-            st.plotly_chart(_layout(fig), use_container_width=True,
+            st.plotly_chart(_layout(fig), width="stretch",
                             config={"displayModeBar": False, "responsive": True})
         else:
             st.info("Aucun ticket disponible.")
@@ -180,7 +180,7 @@ def render_architecture_diagrams():
          (4, 1, "photo facultative")],
         390,
     )
-    st.plotly_chart(f1, use_container_width=True,
+    st.plotly_chart(f1, width="stretch",
                     config={"displayModeBar": False, "responsive": True})
 
     rag = [
@@ -198,7 +198,7 @@ def render_architecture_diagrams():
          (3, 4, "résultats"), (4, 5, "sources")],
         390,
     )
-    st.plotly_chart(f2, use_container_width=True,
+    st.plotly_chart(f2, width="stretch",
                     config={"displayModeBar": False, "responsive": True})
 
     mcp = [
@@ -216,22 +216,17 @@ def render_architecture_diagrams():
          (0, 4, "brouillon"), (4, 5, "approbation")],
         390,
     )
-    st.plotly_chart(f3, use_container_width=True,
+    st.plotly_chart(f3, width="stretch",
                     config={"displayModeBar": False, "responsive": True})
 
 
 def render_motion_banner():
     """Petite animation JS décorative, sans accès aux données ni action métier."""
-    st.components.v1.html(
+    st.html(
         """
         <div class="vs-motion-wrap">
           <canvas id="vs-network" aria-label="Animation décorative du réseau VigieSAN"></canvas>
         </div>
-        <style>
-          .vs-motion-wrap { height:86px; width:100%; overflow:hidden; border-radius:16px;
-            background:linear-gradient(110deg,#4A1025,#70283F); }
-          #vs-network { width:100%; height:86px; display:block; }
-        </style>
         <script>
         (() => {
           const canvas = document.getElementById("vs-network");
@@ -267,6 +262,5 @@ def render_motion_banner():
         })();
         </script>
         """,
-        height=96,
-        scrolling=False,
+        unsafe_allow_javascript=True,
     )
