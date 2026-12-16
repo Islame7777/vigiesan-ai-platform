@@ -1,224 +1,111 @@
 # 🛡️ VigieSAN
 
-**Assistant documentaire intelligent pour la maintenance des équipements SAN.**
-Il aide les techniciens à retrouver l'information dans les manuels, avec **preuves citées**, **contrôle d'accès** et **approbation humaine** avant toute création de ticket.
+**Assistant de maintenance multimodal (texte, voix, image) fondé sur RAG (Qdrant, BGE-M3, reranker) et LLM locaux (Ollama), orchestré par LangGraph, avec outils MCP, API FastAPI, interface Streamlit et bot Telegram.**
 
-> ⚠️ VigieSAN est une aide documentaire. Il **ne pilote aucun équipement** et **ne crée jamais de ticket seul**.
+![Sécurité 12 sur 12](https://img.shields.io/badge/s%C3%A9curit%C3%A9-12%2F12-brightgreen) ![Agent MCP 17 sur 17](https://img.shields.io/badge/agent--MCP-17%2F17-brightgreen) ![Évaluation partielle 4 sur 4](https://img.shields.io/badge/%C3%A9valuation--partielle-4%2F4-yellow)
 
----
+VigieSAN aide à retrouver des procédures dans les documents et à consulter un historique d’exemple. Il ne pilote aucun équipement SAN. Les tickets de démonstration sont fictifs et leur création demande une approbation humaine explicite.
 
-## ✨ Fonctionnalités
+## Aperçu
 
-| | Fonction | Détail |
-|---|---|---|
-| 🔎 | **RAG documentaire** | Recherche dans les manuels avec Qdrant, embeddings BGE-M3 et reranking |
-| 📎 | **Citations** | Chaque réponse cite ses sources (document, élément, page). Une citation inconnue bloque la réponse |
-| 🤖 | **3 agents IA** | Agent 1 (Qwen) : questions et RAG · Agent 2 (Gemma) : analyse complémentaire · Agent 3 (Qwen-VL) : analyse de photos |
-| 🔌 | **MCP** | Consultation de l'historique des équipements et des tickets, création de ticket **après approbation humaine** |
-| 🔐 | **Sécurité** | Filtre d'accès par groupe avant la recherche, protection contre l'injection de prompt |
-| 🖼️ | **OCR des schémas** | Le texte des images techniques est lu (RapidOCR) et indexé |
-| 🌍 | **Multilingue** | Français, anglais, arabe (voir limites) |
-| 📱 | **Telegram** | Un bot relaie les questions vers l'API |
-| 🖥️ | **Interface Streamlit** | 5 pages : Vue d'ensemble, Assistant IA, Documentation, Interventions, Paramètres |
+Captures d’écran : **captures impossibles** dans cet environnement, car Playwright/Selenium ne sont pas installés et l’accès réseau nécessaire à l’installation du navigateur est bloqué. Aucun aperçu par capture n’est présenté comme testé.
 
----
+## Fonctionnalités
 
-## 🏗️ Architecture
+- Recherche documentaire avec citations de document, élément et page.
+- Filtrage des documents selon le groupe avant la recherche.
+- Consultation MCP de l’historique et des tickets d’exemple; création après approbation humaine.
+- Fiches d’alarme critiques construites par le code depuis le tableau du manuel.
+- Analyse d’une photo ponctuelle par Agent 3; la caméra Streamlit capture une image, sans vidéo temps réel.
+- Capture audio dans le navigateur. **NON TESTÉ** : transcription locale indisponible.
+- Pages de qualité, audit en lecture seule, scénarios explicitement simulés et exports CSV/XLSX locaux.
+- Visionneuse des extraits cités et rapport PDF d’une consultation. **NON TESTÉ** : la mise en page des rapports en arabe.
+- Estimation de capacité avec intervalle de scénario dérivé des pentes simulées observées; aucune cause réelle n’est inférée.
 
-```text
- Technicien
-    │
-    ├── 🖥️ Streamlit (src/app.py) ──────────────┐
-    │                                           ▼
-    └── 📱 Telegram ──► 🌐 FastAPI (api.py) ──► 🧠 Agent LangGraph (agent.py)
-                         port 8010                │
-                                                  ├─► 🔐 Contrôle d'accès (groupes)
-                                                  ├─► 🔎 Recherche + rerank ──► 🗄️ Qdrant
-                                                  ├─► 🔌 MCP (historique, tickets)
-                                                  ├─► 🤖 Qwen (réponse) / Gemma (analyse)
-                                                  └─► 📎 Contrôle des citations
+## Architecture
+
+```mermaid
+flowchart LR
+  U[Technicien] --> S[Streamlit]
+  T[Bot Telegram] --> A[FastAPI]
+  S --> G[LangGraph]
+  A --> G
+  G --> Q[Contrôle de groupe]
+  Q --> R[Qdrant · BGE-M3 · reranker]
+  R --> L[Ollama · agents 1 et 2]
+  S --> V[Agent 3 · analyse photo]
+  G --> M[Outils MCP · historique et tickets]
+  M --> H[Approbation humaine pour créer un ticket]
+  A --> J[logs · audit et feedback]
 ```
 
-Streamlit appelle l'agent directement. Le bot Telegram passe par l'API FastAPI.
+Le frontend est Streamlit. Le bot Telegram est un programme séparé qui passe par l’API.
 
-### 📁 Structure
+## Stack et lancement
 
-```text
-VigieSAN/
-├── data/
-│   ├── documents/          # Manuels PDF
-│   └── images/             # Images techniques
-├── prompts/                # Instructions données aux modèles
-├── src/
-│   ├── app.py              # Interface Streamlit
-│   ├── api.py              # API FastAPI (/health, /ask)
-│   ├── telegram_bot.py     # Bot Telegram
-│   ├── agent.py            # Orchestration LangGraph
-│   ├── diagnostic_agent.py # Agent 2 (Gemma)
-│   ├── vision.py           # Agent 3 (Qwen-VL)
-│   ├── llm.py              # Appels au modèle de langage
-│   ├── search.py           # Recherche et reranking
-│   ├── ingest.py           # Ingestion documentaire
-│   ├── ocr.py              # OCR des schémas
-│   ├── citations.py        # Contrôle des citations
-│   ├── mcp_server.py       # Serveur MCP
-│   ├── mcp_client.py       # Client MCP
-│   ├── config.py           # Configuration (.env)
-│   └── test_*.py           # Tests
-├── docker-compose.yml      # Qdrant
-├── requirements.txt
-└── requirements.lock.txt
-```
-
----
-
-## 🧰 Prérequis
-
-- 🐍 Python 3.11
-- 🐳 Docker (pour Qdrant)
-- 🦙 [Ollama](https://ollama.com) avec les modèles légers :
+Pré-requis : Python et Docker Compose pour Qdrant, Ollama avec les modèles du projet, et un fichier `.env` local configuré selon `src/config.py`. Ne placez pas de secrets dans Git.
 
 ```powershell
-ollama pull qwen2.5:3b
-ollama pull qwen2.5vl:3b
-ollama pull gemma3:1b
-```
-
-💡 Tout tourne en local, sur CPU. Prévoir **1 à 2 minutes par réponse** et environ 15 Go de mémoire.
-
----
-
-## 🚀 Installation
-
-```powershell
-cd C:\dev\VigieSAN
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-```
-
-### 🔑 Configuration
-
-Crée un fichier `.env` à la racine (il est ignoré par Git) avec :
-
-```text
-APPROVAL_SECRET=une_longue_valeur_secrete
-TELEGRAM_TOKEN=le_token_donne_par_BotFather
-```
-
-🚫 **Ne jamais commiter ni partager `.env` ou un token.** Si un token fuit : `/revoke` dans @BotFather.
-
----
-
-## ▶️ Lancement
-
-**1️⃣ Qdrant**
-
-```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 docker compose up -d
+Set-Location src
+..\.venv\Scripts\python.exe -m uvicorn api:app --port 8010
 ```
 
-**2️⃣ Création des collections et ingestion** (une seule fois, à vérifier selon ton état)
+Dans un autre terminal, depuis la racine :
 
 ```powershell
-python src/create_collections.py
-python src/ingest.py
+.\.venv\Scripts\python.exe -m streamlit run src/app.py
 ```
 
-**3️⃣ API** (terminal dédié)
+Le bot Telegram se lance séparément avec `python -m telegram_bot` depuis `src/` et nécessite sa configuration privée.
 
-```powershell
-cd src
-python -m uvicorn api:app --port 8010
-```
+## Langues et état réel
 
-Vérification : `curl.exe http://localhost:8010/health`
-
-**4️⃣ Interface Streamlit**
-
-```powershell
-python -m streamlit run src/app.py
-```
-
-**5️⃣ Bot Telegram** (l'API doit tourner)
-
-```powershell
-python src/telegram_bot.py
-```
-
-> 🪟 **Windows avec Smart App Control** : les `.exe` non signés (`uvicorn.exe`, `streamlit.exe`) peuvent être bloqués. Lance toujours les outils avec `python -m`. Si une bibliothèque est bloquée (ex. `regex`), la réinstaller suffit souvent :
-> `python -m pip install --force-reinstall --no-cache-dir regex`
-
----
-
-## ✅ Tests
-
-```powershell
-python src/test_agent_mcp.py    # agent + MCP
-python src/test_security.py     # sécurité
-python src/test_citations.py    # citations
-python src/test_mcp.py          # MCP
-```
-
-| Test | Résultat mesuré |
+| Langue | État |
 |---|---|
-| 🔐 Sécurité | **12/12** |
-| 🔌 Agent + MCP | **17/17** |
-| 🔌 MCP | 11/11 |
-| 📎 Citations | 5 scénarios, résultats attendus |
+| Français | Interface disponible; fiches d’alarme déterministes depuis le manuel. |
+| English | Interface disponible; fiches d’alarme déterministes. |
+| العربية | Interface RTL et fiches déterministes d’alarme et d’historique; revue visuelle complète NON TESTÉE. |
+| Darija (latin) | Banque de formulations codées pour alarmes et historique B03; pas de génération libre. Les phrases sont expérimentales et attendent la validation native de l’utilisatrice. |
+| Español (expérimental) | Interface expérimentale et fiches d’alarme déterministes. |
 
-Cas de référence : **« Que signifie AL-01 ? »** → *Chemin FC dégradé*, état Orange, vérifier DIAG-FC-01 et FIG-02, citation `P05-TAB01-L01`.
+Les questions en Darija sont reformulées automatiquement en français pour la recherche; cette reformulation est affichée comme incertitude. Hors banque, le système annonce en français que la réponse n’est pas en Darija.
 
----
+## Sécurité et limites
 
-## 🔒 Sécurité
+- Le filtre de groupe est appliqué à la recherche; les tests couvrent l’accès technicien/responsable et l’injection dans un passage.
+- La création de ticket exige un jeton d’approbation signé par l’application. L’agent ne peut pas s’approuver.
+- L’API écrit des événements d’audit et de feedback dans `logs/`; ces journaux sont exclus de Git.
+- Les citations inconnues sont contrôlées. Les faits d’alarme affichés par les fiches structurées ne sont pas générés par le modèle.
+- Le sélecteur de groupe de l’interface de démonstration n’est pas un fournisseur d’identité.
+- Darija non relue n’est pas une traduction certifiée. Les réponses libres dans les autres langues restent dépendantes du modèle.
+- La voix est capturée mais non transcrite. La caméra prend une photo ponctuelle; aucune vidéo temps réel n’est fournie.
+- Le diagnostic prédictif et les scénarios de pannes utilisent des données **SIMULÉES**. Une estimation de capacité n’établit pas la cause d’une panne.
+- Les exports restent locaux; aucune intégration Power BI cloud n’est configurée.
 
-- 🔐 Le filtre d'accès par groupe s'applique **avant** la recherche.
-- 🛑 Une réponse dont les citations sont invalides est **bloquée**.
-- 🧱 Protection contre l'injection de prompt.
-- ✋ Création de ticket : **toujours après approbation humaine**. Le bot Telegram n'affiche qu'un brouillon.
-- 👥 Le groupe de l'utilisateur Telegram est fixé côté serveur, jamais fourni par l'utilisateur.
-- 🌐 Sur un réseau avec inspection HTTPS, le bot utilise `truststore` (magasin de certificats Windows) plutôt que de désactiver la vérification SSL.
+## Mesures exécutées
 
----
+- `test_security.py` : **12/12**.
+- `test_agent_mcp.py` : **17/17**.
+- Rendus déterministes localisés, histoire, simulateur, filtre d’audit, prédiction et PDF : **50/50** contrôles CPU.
+- Évaluation RAG partielle : **4/4** sur les cas 1, 2, 5 et 6; durée de 26 à 53 secondes par cas sur cette machine CPU. Ce score ne représente pas l’ensemble du jeu de 20 questions.
+- Analyse photo mesurée précédemment : **12,07 s** et **14,02 s** sur deux exécutions réussies; une exécution a dépassé le délai à **122,23 s**. Le modèle est gardé en mémoire et l’image est réduite. Les mesures dépendent du matériel et du cache.
+- Exports : 41 lignes locales produites dans cinq CSV et un XLSX; le test d’intégrité ZIP du classeur a réussi.
 
-## ⚠️ Limites connues
+## Exports Power BI
 
-On préfère les dire clairement :
+La page Power BI écrit les fichiers dans `exports/`, ignoré par Git. Les tables sont tickets, feedback, évaluation, audit et série simulée. Voir [docs/powerbi.md](docs/powerbi.md). Les questions et journaux peuvent contenir des données internes.
 
-- 🧪 Le verdict **« OK (structure seulement) »** vérifie la structure des sources, **pas le fond** de la réponse.
-- 🤏 Les modèles sont **légers** (3B et 1B) : des réponses imparfaites sont possibles. Gemma 1B n'est appelé que pour les questions d'historique.
-- 🎯 Le repli sur l'extrait du manuel (seuil de score 0,5) vient d'un seul exemple : il n'est **pas calibré**.
-- 🌍 Langues : recherche testée en français, anglais et arabe, avec **un seul essai par langue**. Réponse bonne en français et en anglais, **comprise mais peu fiable en arabe**. Le darija n'est pas pris en charge.
-- 🗣️ Les textes générés par l'agent (« Voici l'historique… ») restent en français, même pour une question en anglais.
-- 🖥️ L'interface Streamlit (design, vision, Gemma) n'est **pas entièrement validée**.
-- 📱 Le bot Telegram a été validé de bout en bout avant le changement de token. Il demande une connexion qui n'intercepte pas le HTTPS, ou `truststore`.
-- 🐢 Sur CPU, chaque réponse prend 1 à 2 minutes.
-- 🪟 Smart App Control peut bloquer des binaires non signés (voir *Lancement*).
+## Oral de démonstration (5 minutes)
 
----
+1. **Problème** — retrouver une consigne fiable dans plusieurs documents sans inventer une action sur le SAN.
+2. **Architecture** — Streamlit et Telegram en entrée, FastAPI pour le bot, LangGraph pour l’orchestration, Qdrant pour la recherche, Ollama pour les réponses, MCP pour l’historique.
+3. **Question** — saisir `Que signifie AL-01 ?`, montrer la recherche, la réponse déterministe, la citation `P05-TAB01-L01` et son extrait.
+4. **Sécurité** — montrer le groupe, le contrôle de citation, puis le brouillon de ticket et l’approbation humaine obligatoire.
+5. **Limites** — présenter les scores réellement exécutés, la latence photo, la Darija à relire, l’absence de transcription vocale et les exemples SIMULÉS.
 
-## 🗺️ Pistes d'évolution
+## Évolutions possibles
 
-- 🎤 Questions et réponses vocales (faster-whisper, TTS local)
-- 💬 Bot Discord
-- 🇲🇦 Support expérimental du darija
-- 📷 Analyse de photos envoyées via Telegram
-- 📊 Évaluation du fond des réponses, au-delà de la structure
-
----
-
-## 👤 Auteur
-
-Projet réalisé par **Islam** dans un cadre académique.
-
-<!-- etat-final -->
-## État vérifié au 14/12/2026
-
-- Tests : sécurité 12/12, agent + MCP 17/17.
-- Français : langue principale. Anglais : pris en charge. Espagnol : expérimental (une erreur sur la couleur d'un état a été observée).
-- Arabe : les fiches d'alarme sont construites par le code à partir du manuel (les citations restent en français). Les autres réponses en arabe ne sont pas fiables.
-- Darija : fiches d'alarme et historique rédigés par le code ; les autres réponses restent en français. Les modèles 3B et 7B testés n'ont pas produit un darija fiable.
-- Historique MCP : phrases fixes en français, anglais, espagnol, arabe et darija ; les lignes d'intervention restent en français.
-- Garde-fous : références absentes des extraits signalées, phrases en chinois retirées.
-- Limites : « OK (structure seulement) » ne vérifie pas le sens de la réponse. L'analyse photo est lente sur CPU et peut dépasser le délai de 240 s.
+Validation native des formulations Darija, transcription locale légère, vidéo réelle si le matériel le permet, intégration Power BI cloud sécurisée et interface web distincte si le besoin se confirme.
