@@ -43,6 +43,7 @@ src/check_intents.py
 *.backup_complet
 
 logs/
+exports/
 
 src/check_*.py
 
