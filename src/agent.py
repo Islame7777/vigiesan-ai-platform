@@ -58,6 +58,9 @@ WANTS_TICKET = re.compile(
 
 class State(TypedDict, total=False):
     question: str
+    original_question: str
+    response_language: str
+    translation_note: str
     user_groups: list
     equipment_id: str
     evidence: list
@@ -270,7 +273,15 @@ def node_answer(state):
     # AGENT 1 : generation de la reponse avec Qwen
 
     try:
-        out = ask_llm(state["question"], ev)
+        response_question = state.get("original_question", state["question"])
+        if state.get("response_language"):
+            out = ask_llm(
+                response_question, ev,
+                response_language=state["response_language"],
+            )
+        else:
+            # Keep two-argument injection hooks and offline evaluation stubs compatible.
+            out = ask_llm(response_question, ev)
 
     except Exception as e:
         return {
@@ -285,7 +296,11 @@ def node_answer(state):
 
     scored = [e for e in ev if e.get("rerank_score") is not None]
     best = max(scored, key=lambda e: e["rerank_score"]) if scored else None
+    is_alarm_query = bool(ALARM_CODE.search(
+        state.get("original_question", state["question"])
+    ))
     if (out.status == "needs_clarification" and not out.cited_ids
+            and not is_alarm_query
             and best and best["rerank_score"] >= FALLBACK_MIN_SCORE):
         out.status = "answered"
         out.answer = best["text"]
@@ -420,12 +435,33 @@ def node_answer(state):
     final_status = out.status
     final_answer = out.answer + diagnostic_text
     final_clarification = out.clarification_question
+    is_localized = bool(state.get("response_language"))
+    if is_localized:
+        final_answer = out.answer
+        open_tickets = state.get("mcp_open_tickets")
+        if open_tickets is not None and NEEDS_HISTORY.search(state["question"]):
+            ticket_ids = [str(t.get("ticket")) for t in open_tickets if t.get("ticket")]
+            lang = state["response_language"]
+            if lang == "العربية":
+                ticket_note = ("التذاكر المفتوحة حالياً: " + ", ".join(ticket_ids) + ".") if ticket_ids else "لا توجد تذاكر مفتوحة حالياً."
+            elif str(lang).startswith("Darija"):
+                ticket_note = ("Les tickets li maftou7in daba: " + ", ".join(ticket_ids) + ".") if ticket_ids else "Ma kayn 7ta ticket maftou7 daba."
+            elif str(lang).startswith("Español"):
+                ticket_note = ("Tickets abiertos actualmente: " + ", ".join(ticket_ids) + ".") if ticket_ids else "No hay tickets abiertos actualmente."
+            elif lang == "English":
+                ticket_note = ("Currently open tickets: " + ", ".join(ticket_ids) + ".") if ticket_ids else "There are no currently open tickets."
+            else:
+                ticket_note = ("Tickets actuellement ouverts : " + ", ".join(ticket_ids) + ".") if ticket_ids else "Aucun ticket ouvert actuellement."
+            final_answer += "\n\n" + ticket_note
+    if state.get("translation_note"):
+        out.uncertainties.append(state["translation_note"])
 
     # Construire une reponse d'historique uniquement
     # lorsqu'une intention historique est explicite.
 
     if (
         state.get("mcp_evidence")
+        and not is_localized
         and NEEDS_HISTORY.search(state["question"])
     ):
 

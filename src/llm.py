@@ -322,6 +322,7 @@ def ask_llm(question: str, evidence: list[dict], response_language=None) -> LLMO
 
     return result
 
+
 # ref-guard : references absentes des extraits
 import re as _re_guard
 _REF = _re_guard.compile(r"\b[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+\b")
@@ -345,6 +346,7 @@ def ask_llm(question, evidence, response_language=None):
         result.uncertainties.append(
             "Reference(s) absente(s) des extraits, a ne pas utiliser : " + ", ".join(bad))
     return result
+
 
 # cjk-guard : retire les phrases ecrites dans une langue non demandee
 _CJK_SENT = _re_guard.compile(r"[^.\n\u3002]*[\u3400-\u9fff][^.\n\u3002]*[.\u3002]?")
@@ -412,3 +414,31 @@ def ask_llm(question, evidence, response_language=None):
                                     if not str(u).startswith(("Phrase dans une langue", "Reference(s) absente"))]
             break
     return result
+
+
+# Final wrapper: deterministic alarm facts and bounded Darija bypass LLM.
+_ask_llm_before_deterministic_facts = ask_llm
+
+def ask_llm(question, evidence, response_language=None):
+    from structured_answers import answer_alarm, answer_history
+    localized = answer_alarm(question, evidence, response_language or "Automatique")
+    if localized is not None:
+        return LLMOut(**localized)
+    history = answer_history(question, evidence, response_language or "Automatique")
+    if history is not None:
+        return LLMOut(**history)
+    if str(response_language or "").startswith("Darija"):
+        from darija import render
+        bounded = render(question, evidence)
+        if bounded is not None:
+            return LLMOut(**bounded)
+        return LLMOut(
+            status="needs_clarification",
+            answer="Je n'ai pas de réponse validée en darija. Cette r?ponse est en français, pas en darija.",
+            cited_ids=[],
+            uncertainties=["Réponse non rédigée en darija."],
+            clarification_question=None,
+        )
+    return _ask_llm_before_deterministic_facts(
+        question, evidence, response_language=response_language
+    )
