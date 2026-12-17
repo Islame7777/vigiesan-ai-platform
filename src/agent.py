@@ -251,17 +251,27 @@ def node_search(state):
 
 
 def node_clarify(state):
+    language = state.get("response_language", "Automatique")
+    messages = {
+        "English": ("I couldn't find a sufficiently relevant source in the authorized documents.", "Please rephrase or specify the equipment and alarm code."),
+        "العربية": ("لم أجد مصدراً مناسباً بما يكفي في الوثائق المصرح بها.", "يرجى إعادة الصياغة أو تحديد الجهاز ورمز الإنذار."),
+        "Darija (alarmes et historique)": ("Ma l9itch source kafiya f-watha2i9 li masmou7 biha.", "3afak 3awed sou2alek w wedded l-equipement w code dyal l-alarme."),
+        "Español (experimental)": ("No encontré una fuente suficientemente pertinente en los documentos autorizados.", "Reformula la pregunta o indica el equipo y el código de alarma."),
+        "Español (expérimental)": ("No encontré una fuente suficientemente pertinente en los documentos autorizados.", "Reformula la pregunta o indica el equipo y el código de alarma."),
+    }
+    if str(language).startswith("Ø§Ù"):
+        language = "العربية"
+    elif str(language).startswith("Espa"):
+        language = "Español (expérimental)"
+    refusal, clarification = messages.get(language, (
+        "Je n'ai pas trouvé de source assez pertinente dans les documents autorisés.",
+        "Pouvez-vous reformuler ou préciser l'équipement et le code d'alarme ?",
+    ))
     return {
         "answer": {
             "status": "needs_clarification",
-            "answer": (
-                "Je n'ai pas trouve de source assez pertinente "
-                "dans les documents autorises."
-            ),
-            "clarification_question": (
-                "Pouvez-vous reformuler ou preciser "
-                "l'equipement et le code d'alarme ?"
-            ),
+            "answer": refusal,
+            "clarification_question": clarification,
             "citations": []
         },
         "verdict": "clarification : preuves insuffisantes"

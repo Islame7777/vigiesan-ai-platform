@@ -196,11 +196,8 @@ def translate_templates(text, lang):
 
 
 def on_language_change():
-    import ui_extras
-    lang = st.session_state.get("response_language", "Automatique")
-    items = ui_extras.SUG.get(lang, ui_extras.SUG["Automatique"])
-    question_key = st.session_state.get("active_question_key", "maintenance_question")
-    st.session_state[question_key] = items[0][1]
+    # Changing the response language must not replace a question already typed.
+    return None
 
 
 def set_suggested_question(value):
@@ -209,12 +206,20 @@ def set_suggested_question(value):
 
 
 def start_new_question():
+    st.session_state["scroll_to_top"] = True
+    active_question_key = st.session_state.get("active_question_key")
+    if active_question_key:
+        st.session_state[active_question_key] = ""
     st.session_state["conversation_generation"] += 1
     st.session_state[f"maintenance_question_{st.session_state['conversation_generation']}"] = ""
     clear_audio_recording()
+    st.session_state["camera_generation"] += 1
+    st.session_state["upload_generation"] += 1
+    st.session_state["camera_enabled"] = False
     st.session_state["out"] = None
     st.session_state["trace"] = None
     st.session_state["ticket_result"] = None
+    st.session_state["debug_info"] = None
     st.session_state.pop("last_question", None)
     st.session_state["photo_observation"] = None
     st.session_state["vision_error"] = None
@@ -291,6 +296,20 @@ def get_evaluation_summary():
         return None, None
 
 
+@st.cache_data(ttl=30, show_spinner=False)
+def darija_finetuned_model_available():
+    model_name = os.environ.get("VIGIESAN_DARIJA_MODEL", "vigiesan-darija:experimental")
+    try:
+        import ollama
+        from config import OLLAMA_URL
+        response = ollama.Client(host=OLLAMA_URL, timeout=3).list()
+        entries = response.get("models", []) if isinstance(response, dict) else response.models
+        names = [entry.get("name", "") if isinstance(entry, dict) else getattr(entry, "model", "") for entry in entries]
+        return any(name == model_name or name.split(":", 1)[0] == model_name.split(":", 1)[0] for name in names)
+    except Exception:
+        return False
+
+
 # =====================================================
 # BARRE LATERALE ET NAVIGATION
 # =====================================================
@@ -310,7 +329,7 @@ with st.sidebar:
         "Assistant IA": "Assistant", "Vue d'ensemble": "Supervision",
         "Documentation": "Supervision", "Simulateur": "Supervision",
         "Prédictif": "Supervision", "Interventions": "Interventions",
-        "Audit": "Audit et export", "Power BI": "Audit et export",
+        "Audit": "Audit et export",
         "Paramètres": "Audit et export",
     }
     if st.session_state.get("navigation") in legacy_navigation:
@@ -343,6 +362,15 @@ with st.sidebar:
         value=True,
         key="use_llm"
     )
+    darija_model_ready = darija_finetuned_model_available()
+    st.checkbox(
+        "Modèle darija affiné (expérimental)",
+        key="use_finetuned_darija",
+        value=False,
+        disabled=not darija_model_ready,
+        help=("Actif seulement si le modèle Ollama configuré est installé." if darija_model_ready
+              else "Indisponible : installez le modèle Ollama darija expérimental pour activer cette option."),
+    )
 
     st.divider()
 
@@ -354,12 +382,7 @@ with st.sidebar:
         "Il ne pilote aucun équipement."
     )
     from i18n import get_text
-    st.caption("Le même assistant, dans Telegram")
-    st.link_button(
-        "📱 Telegram",
-        "https://t.me/Vigiesan_AI_Bot",
-        width="stretch",
-    )
+
 
 
 groups = [] if role == "(aucun)" else [role]
@@ -379,7 +402,7 @@ elif page == "Supervision":
     }[supervision_tab]
 elif page == "Audit et export":
     audit_tab = st.segmented_control(
-        "Audit et export", ["Audit", "Power BI", "Rapport PDF"],
+        "Audit et export", ["Audit", "Rapport PDF"],
         default="Audit", key="audit_export_tab",
     )
     page = audit_tab
@@ -447,7 +470,7 @@ def render_quick_access():
         )
 
 
-if page != "Assistant IA":
+if page in ("Assistant IA", "Vue d'ensemble"):
     render_motion_banner()
 
 
@@ -727,8 +750,14 @@ elif page == "Assistant IA":
         str(T["eyebrow"]), str(T["title"]), str(T["description"])
     )
 
+    if st.session_state.pop("scroll_to_top", False):
+        st.html(
+            "<script>window.scrollTo({top:0,left:0,behavior:'instant'});</script>",
+            unsafe_allow_javascript=True,
+        )
+
     st.link_button(
-        "📱 Le même assistant, dans Telegram",
+        str(T["telegram"]),
         "https://t.me/Vigiesan_AI_Bot",
         width="stretch",
     )
@@ -746,6 +775,7 @@ elif page == "Assistant IA":
             st.write(exchange["answer"])
             if exchange.get("citations"):
                 st.caption("Sources : " + ", ".join(exchange["citations"]))
+            st.caption("Fidélité documentaire : " + exchange.get("fidelity", "NON TESTE"))
 
 
     st.markdown(
@@ -937,6 +967,8 @@ elif page == "Assistant IA":
                 if use_llm:
                     agent.ask_llm = lambda q, e, response_language=None, **kw: agent._REAL_ASK(
                         q, e, response_language=response_language or language_override,
+                        experimental_darija=(st.session_state.get("use_finetuned_darija", False)
+                                              and str(response_language or language_override or "").startswith("Darija")),
                         **kw,
                     )
                 else:
@@ -992,6 +1024,14 @@ elif page == "Assistant IA":
                     st.session_state["out"] = out
                     st.session_state["ticket_result"] = None
                     st.session_state["trace"] = trace
+                    from fidelity import classify_claims
+                    _history_answer = out.get("answer", {})
+                    _history_claims = classify_claims(
+                        str(_history_answer.get("answer", "")),
+                        out.get("evidence", []), _history_answer.get("citations", []),
+                    )
+                    _supported = sum(row.get("statut") == "Affirmation soutenue par une source" for row in _history_claims)
+                    _fidelity = f"{_supported}/{len(_history_claims)} affirmations soutenues" if _history_claims else "Aucune affirmation à évaluer"
                     st.session_state["conversation_history"].append({
                         "time": datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S %Z"),
                         "question": original_question,
@@ -1002,6 +1042,7 @@ elif page == "Assistant IA":
                             for item in out.get("answer", {}).get("citations", [])
                             if isinstance(item, dict)
                         ],
+                        "fidelity": _fidelity,
                     })
                     st.session_state["conversation_generation"] += 1
                     st.session_state["audio_cleanup_generation"] = audio_generation
@@ -1620,82 +1661,6 @@ elif page == "Audit":
         if status_filter != "Tous":
             filtered = [row for row in filtered if str(row.get("status", "inconnu")) == status_filter]
         st.dataframe(filtered, width="stretch", hide_index=True)
-
-elif page == "Power BI":
-    page_header("EXPORT LOCAL", "Power BI", "Aperçu et export de tables locales vers Power BI Desktop.")
-    st.info("Les fichiers restent locaux. La série de capacité et les lignes de démonstration portent l’étiquette SIMULÉ.")
-    from powerbi_export import EXPORT_DIR, collect_tables, export_all
-    tables = collect_tables()
-    preview_rows = []
-    for name, rows in tables.items():
-        columns = sorted({key for row in rows for key in row})
-        preview_rows.append({"Table": name, "Lignes": len(rows), "Colonnes": len(columns), "Champs": ", ".join(columns)})
-    st.dataframe(preview_rows, width="stretch", hide_index=True)
-    empty_help = {
-        "Tickets": "Aucun ticket MCP : approuver un brouillon dans Interventions ou vérifier le service MCP.",
-        "Feedback": "Aucun retour réel : voter sur une réponse dans Assistant. Les lignes SIMULÉes sont signalées.",
-        "Evaluation": "Aucun résultat réel : exécuter .venv\\Scripts\\python.exe src\\eval_answers.py. L’exemple de démonstration est marqué SIMULÉ.",
-        "Audit": "Aucun événement réel : consulter l’assistant pour écrire de nouveaux événements. L’exemple est marqué SIMULÉ.",
-        "Simulated_series": "Série fixe du démonstrateur, marquée SIMULÉ; elle ne vient pas d’un SAN.",
-    }
-    for name, rows in tables.items():
-        with st.expander(f"{name} · {len(rows)} ligne(s)"):
-            if rows:
-                st.dataframe(rows, width="stretch", hide_index=True)
-            else:
-                st.info(empty_help.get(name, "Aucune donnée locale."))
-
-    st.markdown("### Aperçus graphiques")
-    evaluation_rows = tables.get("Evaluation", [])
-    language_counts = {}
-    for row in evaluation_rows:
-        language = str(row.get("langue") or "Non renseignée")
-        language_counts[language] = language_counts.get(language, 0) + 1
-    chart1, chart2 = st.columns(2)
-    with chart1:
-        st.markdown("**Questions par langue**")
-        st.bar_chart([{"Langue": language, "Questions": count} for language, count in language_counts.items()], x="Langue", y="Questions")
-    with chart2:
-        st.markdown("**Retours positifs / négatifs**")
-        feedback_rows = tables.get("Feedback", [])
-        positive = sum(row.get("rating") == "up" for row in feedback_rows)
-        negative = sum(row.get("rating") == "down" for row in feedback_rows)
-        st.bar_chart([{"Avis": "Positifs", "Nombre": positive}, {"Avis": "Négatifs", "Nombre": negative}], x="Avis", y="Nombre")
-    capacity_rows = tables.get("Simulated_series", [])
-    if capacity_rows:
-        st.markdown("**Tendance de capacité SIMULÉE**")
-        st.line_chart(capacity_rows, x="day", y="free_capacity_pct")
-
-    csv_col, xlsx_col = st.columns(2)
-    with csv_col:
-        export_csv = st.button("Exporter CSV", key="export_powerbi_csv")
-    with xlsx_col:
-        export_xlsx = st.button("Exporter XLSX", key="export_powerbi_xlsx")
-    if export_csv or export_xlsx:
-        try:
-            workbook, exported_tables = export_all()
-            st.session_state["powerbi_export"] = {"path": str(workbook), "tables": exported_tables}
-            st.success(f"Fichiers enregistrés localement dans exports/ ({sum(len(v) for v in exported_tables.values())} lignes).")
-        except Exception as exc:
-            st.error(f"Échec de l’export local : {type(exc).__name__}.")
-    exported = st.session_state.get("powerbi_export")
-    if exported:
-        workbook_path = Path(exported["path"])
-        if workbook_path.exists():
-            st.download_button(
-                "Télécharger le classeur XLSX", workbook_path.read_bytes(),
-                file_name=workbook_path.name,
-                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                width="stretch", key="download_powerbi_xlsx",
-            )
-        for name in exported["tables"]:
-            csv_path = EXPORT_DIR / f"{name.lower()}.csv"
-            if csv_path.exists():
-                st.download_button(
-                    f"Télécharger {name}.csv", csv_path.read_bytes(),
-                    file_name=csv_path.name, mime="text/csv", key=f"download_{name}_csv",
-                )
-    st.markdown("[Ouvrir le guide docs/powerbi.md](docs/powerbi.md)")
 
 elif page == "Rapport PDF":
     page_header("RAPPORT", "Rapport de consultation PDF", "Téléchargez un résumé de la dernière réponse, de ses citations et du contrôle lexical.")
