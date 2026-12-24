@@ -1,0 +1,17 @@
+{
+  "Recall@5":{
+    "BGE-M3 seul":0.8,
+    "Reranker de base":1.0,
+    "Reranker fine-tuné":1.0
+  },
+  "nDCG@5":{
+    "BGE-M3 seul":0.679,
+    "Reranker de base":0.857,
+    "Reranker fine-tuné":0.916
+  },
+  "MRR@10":{
+    "BGE-M3 seul":0.665,
+    "Reranker de base":0.81,
+    "Reranker fine-tuné":0.888
+  }
+}
