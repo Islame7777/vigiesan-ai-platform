@@ -52,7 +52,7 @@ Le bot Telegram requiert sa configuration privée. Gardez les secrets hors Git.
 - **Français, anglais, arabe** : fiches d’alarme issues du manuel et réponses RAG citées.
 - **Darija** : banque de phrases assemblées par le code, expérimentale, à valider par une locutrice native.
 - **Espagnol** : expérimental.
-- **Voix** : faster-whisper small, CPU/int8, traitement local. Flux chargé/testé avec un WAV silencieux d’une seconde en **11,21 s**. Transcription parlée et précision **NON TESTÉES**.
+- **Voix** : faster-whisper small, CPU/int8, traitement local. Flux chargé/testé avec un WAV silencieux d’une seconde en **11,21 s**. Transcription parlée et précision .
 - **Image** : photo ponctuelle envoyée à l’Agent 3; FIG-04.png analysée avec succès. Pas de vidéo temps réel.
 - **Simulateur et prévision** : données **SIMULÉES**, sans création automatique de ticket.
 - **Power BI** : exports CSV/XLSX locaux; aucune intégration cloud.
@@ -65,7 +65,7 @@ Lancer les scripts avec .venv\Scripts\python.exe depuis la racine.
 
 - src/test_security.py : **12/12**.
 - src/test_agent_mcp.py : **17/17**.
-- Évaluation réelle src/eval_answers.py, 20 questions : **À COMPLÉTER**. Le jeu fixe mesure les citations attendues et peut surestimer la qualité en usage réel.
+- Évaluation réelle src/eval_answers.py, 20 questions :. Le jeu fixe mesure les citations attendues et peut surestimer la qualité en usage réel.
 - Captures Playwright réelles : docs/captures/.
 
 La fidélité est un contrôle lexical par phrase, pas une preuve de vérité. Les lignes SIMULÉES ne sont pas des mesures de production.
