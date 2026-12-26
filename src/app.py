@@ -5,6 +5,7 @@ import os
 import urllib.request
 from pathlib import Path
 from datetime import datetime
+from uuid import uuid4
 
 import streamlit as st
 
@@ -59,12 +60,28 @@ st.session_state.setdefault("photo_observation", None)
 st.session_state.setdefault("vision_error", None)
 st.session_state.setdefault("ticket_result", None)
 st.session_state.setdefault("tickets_cache", [])
+st.session_state.setdefault("tickets_loaded", False)
+st.session_state.setdefault("tickets_error", None)
 st.session_state.setdefault("conversation_history", [])
+st.session_state.setdefault("conversations", {})
 st.session_state.setdefault("conversation_generation", 0)
 st.session_state.setdefault("audio_generation", 0)
 st.session_state.setdefault("camera_generation", 0)
 st.session_state.setdefault("upload_generation", 0)
 st.session_state.setdefault("camera_enabled", False)
+if not st.session_state["conversations"]:
+    _conversation_id = str(uuid4())
+    st.session_state["conversations"][_conversation_id] = {
+        "id": _conversation_id,
+        "title": "Conversation", "created": datetime.now().isoformat(timespec="seconds"),
+        "messages": list(st.session_state["conversation_history"]),
+    }
+    st.session_state["active_conversation_id"] = _conversation_id
+elif st.session_state.get("active_conversation_id") not in st.session_state["conversations"]:
+    st.session_state["active_conversation_id"] = next(iter(st.session_state["conversations"]))
+st.session_state["conversation_history"] = st.session_state["conversations"][
+    st.session_state["active_conversation_id"]
+]["messages"]
 _audio_cleanup_generation = st.session_state.pop("audio_cleanup_generation", None)
 if _audio_cleanup_generation is not None:
     for _audio_key in (
@@ -207,11 +224,9 @@ def set_suggested_question(value):
 
 def start_new_question():
     st.session_state["scroll_to_top"] = True
-    active_question_key = st.session_state.get("active_question_key")
-    if active_question_key:
-        st.session_state[active_question_key] = ""
-    st.session_state["conversation_generation"] += 1
-    st.session_state[f"maintenance_question_{st.session_state['conversation_generation']}"] = ""
+    active_question_key = "maintenance_question_" + st.session_state["active_conversation_id"]
+    st.session_state[active_question_key] = ""
+    st.session_state["active_question_key"] = active_question_key
     clear_audio_recording()
     st.session_state["camera_generation"] += 1
     st.session_state["upload_generation"] += 1
@@ -223,6 +238,40 @@ def start_new_question():
     st.session_state.pop("last_question", None)
     st.session_state["photo_observation"] = None
     st.session_state["vision_error"] = None
+
+
+def start_new_conversation():
+    conversation_id = str(uuid4())
+    st.session_state["conversations"][conversation_id] = {
+        "id": conversation_id,
+        "title": "Nouvelle conversation",
+        "created": datetime.now().isoformat(timespec="seconds"),
+        "messages": [],
+    }
+    st.session_state["active_conversation_id"] = conversation_id
+    st.session_state["conversation_history"] = st.session_state["conversations"][conversation_id]["messages"]
+    start_new_question()
+
+
+def open_conversation(conversation_id):
+    if conversation_id not in st.session_state["conversations"]:
+        return
+    st.session_state["active_conversation_id"] = conversation_id
+    st.session_state["conversation_history"] = st.session_state["conversations"][conversation_id]["messages"]
+    st.session_state["maintenance_question_" + conversation_id] = ""
+    st.session_state["out"] = None
+    st.session_state["trace"] = None
+    st.session_state["last_question"] = None
+    st.session_state["navigation"] = "Assistant"
+    start_new_question()
+
+
+def delete_conversation(conversation_id):
+    st.session_state["conversations"].pop(conversation_id, None)
+    if not st.session_state["conversations"]:
+        start_new_conversation()
+    elif st.session_state.get("active_conversation_id") == conversation_id:
+        open_conversation(next(iter(st.session_state["conversations"])))
 
 
 def clear_audio_recording():
@@ -336,7 +385,7 @@ with st.sidebar:
         st.session_state["navigation"] = legacy_navigation[st.session_state["navigation"]]
     page = st.radio(
         "Navigation",
-        ["Assistant", "Supervision", "Interventions", "Audit et export"],
+        ["Assistant", "Supervision", "Interventions", "Audit et export", "Historique"],
         label_visibility="collapsed",
         key="navigation"
     )
@@ -700,6 +749,36 @@ elif page == "Prédictif":
     if hypothesis:
         st.caption(f"Hypothèse classée {hypothesis['rang']} : {hypothesis['hypothese']} · sources : {', '.join(hypothesis['preuves'])}.")
 
+elif page == "Historique":
+    page_header("CONVERSATIONS", "Historique", "Rouvrez une conversation ou supprimez-la de cette session.")
+    if not st.session_state["conversations"]:
+        st.info("Aucune conversation enregistrée.")
+    for _conversation_id, _conversation in sorted(
+        st.session_state["conversations"].items(),
+        key=lambda pair: pair[1].get("created", ""), reverse=True,
+    ):
+        with st.container(border=True):
+            st.markdown("**" + html.escape(_conversation.get("title", "Conversation")) + "**")
+            st.caption(_conversation.get("created", "") + " · " + str(len(_conversation.get("messages", []))) + " échange(s)")
+            if _conversation.get("messages"):
+                st.write(_conversation["messages"][-1].get("answer", ""))
+            _open_col, _delete_col = st.columns(2)
+            with _open_col:
+                st.button(
+                    "Ouvrir", key="open_conversation_" + _conversation_id,
+                    on_click=open_conversation, args=(_conversation_id,),
+                )
+            with _delete_col:
+                _confirm = st.checkbox(
+                    "Confirmer la suppression",
+                    key="confirm_delete_conversation_" + _conversation_id,
+                )
+                st.button(
+                    "Supprimer", key="delete_conversation_" + _conversation_id,
+                    disabled=not _confirm, on_click=delete_conversation,
+                    args=(_conversation_id,),
+                )
+
 elif page == "Assistant IA":
 
     from i18n import LANGUAGES, get_text
@@ -761,30 +840,14 @@ elif page == "Assistant IA":
         "https://t.me/Vigiesan_AI_Bot",
         width="stretch",
     )
-    history_col, clear_col = st.columns(2)
-    with history_col:
-        st.button("Nouvelle question", key="new_question_assistant", on_click=start_new_question)
-    with clear_col:
-        st.button("Effacer l’historique", key="clear_conversation", on_click=clear_conversation_history)
-    for exchange in reversed(st.session_state["conversation_history"]):
-        with st.container(border=True):
-            st.caption(f"{exchange['time']} · {exchange['language']}")
-            st.markdown("**Question**")
-            st.write(exchange["question"])
-            st.markdown("**Réponse**")
-            st.write(exchange["answer"])
-            if exchange.get("citations"):
-                st.caption("Sources : " + ", ".join(exchange["citations"]))
-            st.caption("Fidélité documentaire : " + exchange.get("fidelity", "NON TESTE"))
-
-
+    st.button("\u0645\u062d\u0627\u062f\u062b\u0629 \u062c\u062f\u064a\u062f\u0629" if selected_language == "\u0627\u0644\u0639\u0631\u0628\u064a\u0629" else "Nouvelle conversation", key="new_conversation_assistant", on_click=start_new_conversation)
     st.markdown(
         '<div class="section-heading">' + str(T["request"]) + '</div>',
         unsafe_allow_html=True
     )
 
     import ui_extras
-    question_key = f"maintenance_question_{st.session_state['conversation_generation']}"
+    question_key = "maintenance_question_" + st.session_state["active_conversation_id"]
     st.session_state["active_question_key"] = question_key
     ui_extras.render_suggestions(set_suggested_question, T["suggestions"])
 
@@ -891,7 +954,10 @@ elif page == "Assistant IA":
         key="ask_vigiesan"
     ):
 
-        question_to_send = question.strip() or transcription.strip()
+        from multimodal import compose_question
+        question_to_send = compose_question(
+            question, transcription, photo_attached=photo is not None
+        )
         if not question_to_send:
             st.warning(T["empty"])
 
@@ -1044,7 +1110,10 @@ elif page == "Assistant IA":
                         ],
                         "fidelity": _fidelity,
                     })
-                    st.session_state["conversation_generation"] += 1
+                    _active_conversation = st.session_state["conversations"][
+                        st.session_state["active_conversation_id"]
+                    ]
+                    _active_conversation["title"] = original_question.replace("\n", " ")[:72] or "Conversation"
                     st.session_state["audio_cleanup_generation"] = audio_generation
                     st.session_state["audio_generation"] += 1
 
@@ -1080,6 +1149,9 @@ elif page == "Assistant IA":
                         + " : "
                         + str(e)
                     )
+
+                if st.session_state.get("out") is not None:
+                    st.rerun()
 
     # RESULTAT DE L'ANALYSE
     out = st.session_state.get("out")
@@ -1155,46 +1227,175 @@ elif page == "Assistant IA":
 
         # VALIDATION
         from fidelity import classify_claims
+        fidelity_evidence = list(out.get("evidence") or [])
+        fidelity_evidence.extend(out.get("mcp_evidence") or [])
         claim_rows = classify_claims(
-            str(a.get("answer", "")), out.get("evidence", []), a.get("citations", [])
+            answer_text,
+            fidelity_evidence,
+            a.get("citations") or []
         )
-        with st.expander(str(T["fidelity"]), expanded=False):
-            st.caption("Indicateur lexical : il mesure le recouvrement des mots, pas la validation sémantique.")
-            st.caption({
-                "Français": "Indicateur lexical, pas une validation sémantique.",
-                "English": "Lexical indicator, not semantic validation.",
-                "العربية": "مؤشر معجمي وليس تحققاً دلالياً.",
-                "Darija (alarmes et historique)": "Hadchi ghir indicateur dyal l-kelmat, machi validation dyal l-ma3na.",
-                "Español (expérimental)": "Indicador léxico, no una validación semántica.",
-                "Automatique": "Indicateur lexical, pas une validation sémantique.",
-            }.get(selected_language, "Indicateur lexical, pas une validation sémantique."))
-            if claim_rows:
-                st.dataframe(claim_rows, width="stretch", hide_index=True)
-                lexical_score = sum(float(row["recouvrement_lexical"]) for row in claim_rows) / len(claim_rows)
-                score_label = {
-                    "English": "Mean lexical overlap", "العربية": "متوسط التداخل المعجمي",
-                    "Español (expérimental)": "Coincidencia léxica media",
-                    "Darija (alarmes et historique)": "Tachaboh dyal l-kelmat f-lmoyenne",
-                    "Français": "Recouvrement lexical moyen", "Automatique": "Recouvrement lexical moyen",
-                }.get(selected_language, "Recouvrement lexical moyen")
-                score_note = {
-                    "English": "lexical indicator only", "العربية": "مؤشر معجمي فقط",
-                    "Español (expérimental)": "solo indicador léxico",
-                    "Darija (alarmes et historique)": "ghir indicateur dyal l-kelmat",
-                    "Français": "indicateur lexical uniquement", "Automatique": "indicateur lexical uniquement",
-                }.get(selected_language, "indicateur lexical uniquement")
-                st.caption(f"{score_label} : {lexical_score:.0%} — {score_note}.")
-                verify_prefix = {
-                    "English": "Check: ", "العربية": "تحقق: ",
-                    "Español (expérimental)": "Revisar: ",
-                    "Darija (alarmes et historique)": "Khass t-revizi: ",
-                    "Français": "À vérifier : ", "Automatique": "À vérifier : ",
-                }.get(selected_language, "À vérifier : ")
-                for claim in claim_rows:
-                    if claim["statut"] != "Affirmation soutenue par une source":
-                        st.warning(verify_prefix + str(claim["affirmation"]))
+
+        if selected_language == "Darija (alarmes et historique)":
+            import fidelity
+            st.caption("Diagnostic interne de fid?lit?")
+            st.write("Module :", fidelity.__file__)
+            st.write("Fonction :", classify_claims.__code__.co_filename)
+            _parts = [
+                part.strip()
+                for part in __import__("re").split(r"(?<=[.!?])\\s+|\\n+", answer_text)
+                if part.strip()
+            ]
+            st.write("Filtre direct :")
+            st.code(repr([(part, fidelity._is_presentation(part)) for part in _parts]))
+            st.write("Nombre r?el :", len(claim_rows))
+            st.code(repr([row.get("affirmation") for row in claim_rows]))
+
+        arabic_key = "\u0627\u0644\u0639\u0631\u0628\u064a\u0629"
+        darija_key = "Darija (alarmes et historique)"
+        is_arabic = selected_language in (
+            arabic_key,
+            "\u00d8\u00a7\u00d9\u201e\u00d8\u00b9\u00d8\u00b1\u00d8\u00a8\u00d9\u0160\u00d8\u00a9",
+        )
+        is_english = selected_language == "English"
+        is_darija = selected_language == darija_key
+
+        if is_english:
+            labels = {
+                "diagnostic": "Diagnostic",
+                "lines": "answer lines",
+                "evidence": "evidence items",
+                "claims": "claims analyzed",
+                "empty_warning": "No claims were submitted for fidelity analysis.",
+                "indicator": "Lexical indicator: it measures word overlap, not semantic validation.",
+                "claim": "Claim",
+                "status": "Status",
+                "overlap": "Lexical overlap",
+                "sources": "Sources",
+                "supported": "Supported by a source",
+                "partial": "Partially supported",
+                "unsupported": "Not supported",
+                "absent": "Information absent from documentation",
+                "mean": "Mean lexical overlap",
+                "check": "Check",
+                "empty": "No claims to classify.",
+                "element": "Element",
+                "document": "Document",
+                "page": "Page",
+            }
+        elif is_arabic:
+            labels = {
+                "diagnostic": "\u0627\u0644\u062a\u0634\u062e\u064a\u0635",
+                "lines": "\u0623\u0633\u0637\u0631 \u0627\u0644\u0625\u062c\u0627\u0628\u0629",
+                "evidence": "\u0623\u062f\u0644\u0629",
+                "claims": "\u0627\u062f\u0639\u0627\u0621\u0627\u062a \u0645\u062d\u0644\u0644\u0629",
+                "empty_warning": "\u0644\u0627 \u062a\u0648\u062c\u062f \u0627\u062f\u0639\u0627\u0621\u0627\u062a \u0644\u062a\u062d\u0644\u064a\u0644 \u0627\u0644\u0645\u0635\u062f\u0627\u0642\u064a\u0629.",
+                "indicator": "\u0627\u0644\u0645\u0624\u0634\u0631 \u0627\u0644\u0644\u0641\u0638\u064a: \u064a\u0642\u064a\u0633 \u062a\u0634\u0627\u0628\u0647 \u0627\u0644\u0643\u0644\u0645\u0627\u062a\u060c \u0648\u0644\u0627 \u064a\u062b\u0628\u062a \u0635\u062d\u0629 \u0627\u0644\u0645\u0639\u0646\u0649.",
+                "claim": "\u0627\u0644\u0627\u062f\u0639\u0627\u0621",
+                "status": "\u0627\u0644\u062d\u0627\u0644\u0629",
+                "overlap": "\u0627\u0644\u062a\u0634\u0627\u0628\u0647 \u0627\u0644\u0644\u0641\u0638\u064a",
+                "sources": "\u0627\u0644\u0645\u0635\u0627\u062f\u0631",
+                "supported": "\u0645\u062f\u0639\u0648\u0645 \u0628\u0645\u0635\u062f\u0631",
+                "partial": "\u0645\u062f\u0639\u0648\u0645 \u062c\u0632\u0626\u064a\u0627\u064b",
+                "unsupported": "\u063a\u064a\u0631 \u0645\u062f\u0639\u0648\u0645",
+                "absent": "\u063a\u064a\u0631 \u0645\u0648\u062c\u0648\u062f \u0641\u064a \u0627\u0644\u0648\u062b\u0627\u0626\u0642",
+                "mean": "\u0645\u062a\u0648\u0633\u0637 \u0627\u0644\u062a\u0634\u0627\u0628\u0647 \u0627\u0644\u0644\u0641\u0638\u064a",
+                "check": "\u064a\u062c\u0628 \u0627\u0644\u062a\u062d\u0642\u0642",
+                "empty": "\u0644\u0627 \u062a\u0648\u062c\u062f \u0627\u062f\u0639\u0627\u0621\u0627\u062a \u0644\u062a\u0635\u0646\u064a\u0641\u0647\u0627.",
+                "element": "\u0627\u0644\u0639\u0646\u0635\u0631",
+                "document": "\u0627\u0644\u0648\u062b\u064a\u0642\u0629",
+                "page": "\u0627\u0644\u0635\u0641\u062d\u0629",
+            }
+        elif is_darija:
+            labels = {
+                "diagnostic": "Tashkhis",
+                "lines": "s-tour dyal ljawab",
+                "evidence": "dalil",
+                "claims": "joumal t7elllou",
+                "empty_warning": "Ma kaynach joumal bach n7elllou l-masdar.",
+                "indicator": "Mou2achir l-kelmat: kay9iss t-chaboh dyal l-kelmat, machi si7at l-ma3na.",
+                "claim": "Jomla",
+                "status": "L-7ala",
+                "overlap": "T-chaboh l-kelmi",
+                "sources": "Masadir",
+                "supported": "Mada3ma b-masdar",
+                "partial": "Mada3ma ghir chwiya",
+                "unsupported": "Ma mada3mach b-masdar",
+                "absent": "Ma kaynach f-watha2i9",
+                "mean": "Moutawassit t-chaboh l-kelmi",
+                "check": "Khass t-ta2akkod",
+                "empty": "Ma kaynach joumal bach ntsennfouha.",
+                "element": "L-3onsor",
+                "document": "L-wathi9a",
+                "page": "S-saf7a",
+            }
+        else:
+            labels = {
+                "diagnostic": "Diagnostic",
+                "lines": "lignes de r?ponse",
+                "evidence": "preuves",
+                "claims": "affirmations analys?es",
+                "empty_warning": "Aucune affirmation n'a ?t? transmise ? l'analyse de fid?lit?.",
+                "indicator": "Indicateur lexical : il mesure les mots communs, pas la validation du sens.",
+                "claim": "Affirmation",
+                "status": "Statut",
+                "overlap": "Recouvrement lexical",
+                "sources": "Sources",
+                "supported": "Affirmation soutenue par une source",
+                "partial": "Affirmation partiellement soutenue",
+                "unsupported": "Affirmation non soutenue",
+                "absent": "Information absente de la documentation",
+                "mean": "Recouvrement lexical moyen",
+                "check": "? v?rifier",
+                "empty": "Aucune affirmation ? classer.",
+                "element": "?l?ment",
+                "document": "Document",
+                "page": "Page",
+            }
+
+        with st.expander(str(T["fidelity"]), expanded=True):
+            st.caption(
+                f"{labels['diagnostic']} : {len(answer_text.splitlines())} "
+                f"{labels['lines']} | {len(fidelity_evidence)} "
+                f"{labels['evidence']} | {len(claim_rows)} {labels['claims']}"
+            )
+
+            if not claim_rows:
+                st.warning(labels["empty_warning"])
+
+            st.caption(labels["indicator"])
+
+            status_map = {
+                "Affirmation soutenue par une source": labels["supported"],
+                "Affirmation partiellement soutenue": labels["partial"],
+                "Affirmation non soutenue": labels["unsupported"],
+                "Information absente de la documentation": labels["absent"],
+            }
+
+            display_rows = [
+                {
+                    labels["claim"]: row.get("affirmation"),
+                    labels["status"]: status_map.get(
+                        row.get("statut"), row.get("statut")
+                    ),
+                    labels["overlap"]: row.get("recouvrement_lexical"),
+                    labels["sources"]: ", ".join(row.get("sources") or []),
+                }
+                for row in claim_rows
+            ]
+
+            if display_rows:
+                st.table(display_rows)
+                lexical_score = sum(
+                    float(row["recouvrement_lexical"])
+                    for row in claim_rows
+                ) / len(claim_rows)
+                st.caption(f"{labels['mean']} : {lexical_score:.0%}")
+
+                for row in claim_rows:
+                    if row["statut"] != "Affirmation soutenue par une source":
+                        st.warning(labels["check"] + " : " + str(row["affirmation"]))
             else:
-                st.info({"English": "No claims to check.", "العربية": "لا توجد عبارات للتحقق.", "Español (expérimental)": "No hay afirmaciones que revisar.", "Darija (alarmes et historique)": "Ma kayn 7ta joumla bach nt2ekdo menha.", "Français": "Aucune affirmation à vérifier.", "Automatique": "Aucune affirmation à vérifier."}.get(selected_language, "Aucune affirmation à vérifier."))
+                st.info(labels["empty"])
 
         # SOURCES DE LA REPONSE
         _cits = a.get("citations", [])
@@ -1203,18 +1404,15 @@ elif page == "Assistant IA":
                 str(T["sources"]) + " (" + str(len(_cits)) + ")",
                 expanded=True
             ):
-                st.dataframe(
-                    [
-                        {
-                            "Élément": c.get("element_id"),
-                            "Document": c.get("document_id"),
-                            "Page": c.get("page"),
-                        }
-                        for c in _cits
-                    ],
-                    width="stretch",
-                    hide_index=True
-                )
+                source_rows = [
+                    {
+                        labels["element"]: c.get("element_id"),
+                        labels["document"]: c.get("document_id"),
+                        labels["page"]: c.get("page"),
+                    }
+                    for c in _cits
+                ]
+                st.table(source_rows)
 
         st.markdown("**" + str(T["feedback"]) + "**")
         f1, f2 = st.columns(2)
@@ -1305,7 +1503,8 @@ elif page == "Assistant IA":
                                 "title": title,
                                 "description": description
                             },
-                            user.strip()
+                            user.strip(),
+                            user_groups=groups
                         )
                     )
 
@@ -1337,19 +1536,65 @@ elif page == "Documentation":
     T = get_text(selected_language)
     is_arabic = selected_language == "العربية"
 
+    doc_text = {
+        "title": "Documentation technique",
+        "description": "Consultez les sources documentaires utilis?es pour construire les r?ponses.",
+        "question": "Posez d'abord une question dans l'Assistant IA pour afficher les preuves documentaires.",
+        "evidence": "Preuves r?cup?r?es",
+        "search_results": "R?sultats de la recherche documentaire",
+        "citations": "Citations",
+        "references": "R?f?rences pr?sentes dans la r?ponse",
+        "sources": "Sources cit?es",
+        "no_citations": "Aucune citation dans la derni?re r?ponse.",
+        "manual_evidence": "Preuves du manuel",
+        "element": "?l?ment",
+        "document": "Document",
+        "page": "Page",
+    }
+    if selected_language == "English":
+        doc_text.update({
+            "title": "Technical documentation",
+            "description": "Browse the documentary sources used to build the answers.",
+            "question": "Ask a question in the AI Assistant first to display documentary evidence.",
+            "evidence": "Retrieved evidence",
+            "search_results": "Document search results",
+            "citations": "Citations",
+            "references": "References included in the answer",
+            "sources": "Cited sources",
+            "no_citations": "No citations in the latest answer.",
+            "manual_evidence": "Manual evidence",
+            "element": "Item",
+            "document": "Document",
+            "page": "Page",
+        })
+    elif is_arabic:
+        doc_text.update({
+            "title": "\u0627\u0644\u0648\u062b\u0627\u0626\u0642 \u0627\u0644\u062a\u0642\u0646\u064a\u0629",
+            "description": "\u062a\u0635\u0641\u062d \u0627\u0644\u0645\u0635\u0627\u062f\u0631 \u0627\u0644\u0648\u062b\u0627\u0626\u0642\u064a\u0629 \u0627\u0644\u0645\u0633\u062a\u062e\u062f\u0645\u0629 \u0644\u0625\u0646\u0634\u0627\u0621 \u0627\u0644\u0625\u062c\u0627\u0628\u0627\u062a.",
+            "question": "\u0627\u0637\u0631\u062d \u0633\u0624\u0627\u0644\u0627\u064b \u0641\u064a \u0627\u0644\u0645\u0633\u0627\u0639\u062f \u0627\u0644\u0630\u0643\u064a \u0623\u0648\u0644\u0627\u064b \u0644\u0639\u0631\u0636 \u0627\u0644\u0623\u062f\u0644\u0629 \u0627\u0644\u0648\u062b\u0627\u0626\u0642\u064a\u0629.",
+            "evidence": "\u0627\u0644\u0623\u062f\u0644\u0629 \u0627\u0644\u0645\u0633\u062a\u0631\u062c\u0639\u0629",
+            "search_results": "\u0646\u062a\u0627\u0626\u062c \u0627\u0644\u0628\u062d\u062b \u0627\u0644\u0648\u062b\u0627\u0626\u0642\u064a",
+            "citations": "\u0627\u0644\u0627\u0633\u062a\u0634\u0647\u0627\u062f\u0627\u062a",
+            "references": "\u0627\u0644\u0645\u0631\u0627\u062c\u0639 \u0627\u0644\u0648\u0627\u0631\u062f\u0629 \u0641\u064a \u0627\u0644\u0625\u062c\u0627\u0628\u0629",
+            "sources": "\u0627\u0644\u0645\u0635\u0627\u062f\u0631 \u0627\u0644\u0645\u0633\u062a\u0634\u0647\u062f \u0628\u0647\u0627",
+            "no_citations": "\u0644\u0627 \u062a\u0648\u062c\u062f \u0627\u0633\u062a\u0634\u0647\u0627\u062f\u0627\u062a \u0641\u064a \u0627\u0644\u0625\u062c\u0627\u0628\u0629 \u0627\u0644\u0623\u062e\u064a\u0631\u0629.",
+            "manual_evidence": "\u0623\u062f\u0644\u0629 \u0627\u0644\u062f\u0644\u064a\u0644",
+            "element": "\u0627\u0644\u0639\u0646\u0635\u0631",
+            "document": "\u0627\u0644\u0648\u062b\u064a\u0642\u0629",
+            "page": "\u0627\u0644\u0635\u0641\u062d\u0629",
+        })
+
     page_header(
         "BASE DE CONNAISSANCES",
-        "Documentation technique",
-        "Consultez les sources documentaires utilisées "
-        "pour construire les réponses."
+        doc_text["title"],
+        doc_text["description"]
     )
 
     out = st.session_state.get("out")
 
     if not out:
         st.info(
-            "Posez d'abord une question dans l'Assistant IA "
-            "pour afficher les preuves documentaires."
+            doc_text["question"]
         )
 
     else:
@@ -1367,20 +1612,20 @@ elif page == "Documentation":
 
         with c1:
             metric_card(
-                "Preuves récupérées",
+                doc_text["evidence"],
                 len(evidence),
-                "Résultats de la recherche documentaire"
+                doc_text["search_results"]
             )
 
         with c2:
             metric_card(
-                "Citations",
+                doc_text["citations"],
                 len(citations),
-                "Références présentes dans la réponse"
+                doc_text["references"]
             )
 
         st.markdown(
-            '<div class="section-heading">Sources citées</div>',
+            f'<div class="section-heading">{doc_text["sources"]}</div>',
             unsafe_allow_html=True
         )
 
@@ -1388,9 +1633,9 @@ elif page == "Documentation":
             st.dataframe(
                 [
                     {
-                        "Élément": c.get("element_id"),
-                        "Document": c.get("document_id"),
-                        "Page": c.get("page")
+                        doc_text["element"]: c.get("element_id"),
+                        doc_text["document"]: c.get("document_id"),
+                        doc_text["page"]: c.get("page")
                     }
                     for c in citations
                 ],
@@ -1413,10 +1658,10 @@ elif page == "Documentation":
                     )
                     st.code(str(source_item.get("text", "")), language=None)
         else:
-            st.info("Aucune citation dans la dernière réponse.")
+            st.info(doc_text["no_citations"])
 
         st.markdown(
-            '<div class="section-heading">Preuves du manuel</div>',
+            f'<div class="section-heading">{doc_text["manual_evidence"]}</div>',
             unsafe_allow_html=True
         )
 
@@ -1429,16 +1674,77 @@ elif page == "Documentation":
 
 elif page == "Interventions":
 
+    selected_language = st.session_state.get("response_language", "Automatique")
+
+    intervention_text = {
+        "eyebrow": "SUIVI DE MAINTENANCE",
+        "title": "Interventions et tickets",
+        "description": "Consultez les interventions r?cup?r?es et les tickets ouverts.",
+        "history": "Historique des interventions",
+        "no_history": "Aucune intervention MCP dans la derni?re consultation. Pour rechercher l'historique, posez une question explicite dans l'Assistant IA.",
+        "no_consultation": "Aucune consultation effectu?e pour le moment.",
+        "intervention": "Intervention",
+        "tickets": "Tickets ouverts",
+        "ticket": "Ticket",
+        "date": "Date",
+        "observation": "Observation",
+        "status": "Statut",
+        "load_error": "Impossible de charger les tickets MCP : ",
+        "no_tickets": "Aucun ticket ouvert.",
+        "refresh": "Actualiser les tickets",
+        "retrieve_error": "Impossible de r?cup?rer les tickets MCP : ",
+    }
+
+    if selected_language == "English":
+        intervention_text.update({
+            "eyebrow": "MAINTENANCE TRACKING",
+            "title": "Interventions and tickets",
+            "description": "Review retrieved interventions and open tickets.",
+            "history": "Intervention history",
+            "no_history": "No MCP interventions in the latest consultation. To search the history, ask an explicit question in the AI Assistant.",
+            "no_consultation": "No consultation has been performed yet.",
+            "intervention": "Intervention",
+            "tickets": "Open tickets",
+            "ticket": "Ticket",
+            "date": "Date",
+            "observation": "Observation",
+            "status": "Status",
+            "load_error": "Unable to load MCP tickets: ",
+            "no_tickets": "No open tickets.",
+            "refresh": "Refresh tickets",
+            "retrieve_error": "Unable to retrieve MCP tickets: ",
+        })
+
+    elif selected_language == "\u0627\u0644\u0639\u0631\u0628\u064a\u0629":
+        intervention_text.update({
+            "eyebrow": "\u0645\u062a\u0627\u0628\u0639\u0629 \u0627\u0644\u0635\u064a\u0627\u0646\u0629",
+            "title": "\u0627\u0644\u062a\u062f\u062e\u0644\u0627\u062a \u0648\u0627\u0644\u062a\u0630\u0627\u0643\u0631",
+            "description": "\u0627\u0637\u0644\u0639 \u0639\u0644\u0649 \u0627\u0644\u062a\u062f\u062e\u0644\u0627\u062a \u0627\u0644\u0645\u0633\u062a\u0631\u062c\u0639\u0629 \u0648\u0627\u0644\u062a\u0630\u0627\u0643\u0631 \u0627\u0644\u0645\u0641\u062a\u0648\u062d\u0629.",
+            "history": "\u0633\u062c\u0644 \u0627\u0644\u062a\u062f\u062e\u0644\u0627\u062a",
+            "no_history": "\u0644\u0627 \u062a\u0648\u062c\u062f \u062a\u062f\u062e\u0644\u0627\u062a MCP \u0641\u064a \u0622\u062e\u0631 \u0627\u0633\u062a\u0634\u0627\u0631\u0629. \u0644\u0644\u0628\u062d\u062b \u0641\u064a \u0627\u0644\u0633\u062c\u0644\u060c \u0627\u0637\u0631\u062d \u0633\u0624\u0627\u0644\u0627\u064b \u0645\u062d\u062f\u062f\u0627\u064b \u0641\u064a \u0627\u0644\u0645\u0633\u0627\u0639\u062f \u0627\u0644\u0630\u0643\u064a.",
+            "no_consultation": "\u0644\u0645 \u064a\u062a\u0645 \u0625\u062c\u0631\u0627\u0621 \u0623\u064a \u0627\u0633\u062a\u0634\u0627\u0631\u0629 \u0628\u0639\u062f.",
+            "intervention": "\u062a\u062f\u062e\u0644",
+            "tickets": "\u0627\u0644\u062a\u0630\u0627\u0643\u0631 \u0627\u0644\u0645\u0641\u062a\u0648\u062d\u0629",
+            "ticket": "\u0627\u0644\u062a\u0630\u0643\u0631\u0629",
+            "date": "\u0627\u0644\u062a\u0627\u0631\u064a\u062e",
+            "observation": "\u0627\u0644\u0645\u0644\u0627\u062d\u0638\u0629",
+            "status": "\u0627\u0644\u062d\u0627\u0644\u0629",
+            "load_error": "\u062a\u0639\u0630\u0631 \u062a\u062d\u0645\u064a\u0644 \u062a\u0630\u0627\u0643\u0631 MCP: ",
+            "no_tickets": "\u0644\u0627 \u062a\u0648\u062c\u062f \u062a\u0630\u0627\u0643\u0631 \u0645\u0641\u062a\u0648\u062d\u0629.",
+            "refresh": "\u062a\u062d\u062f\u064a\u062b \u0627\u0644\u062a\u0630\u0627\u0643\u0631",
+            "retrieve_error": "\u062a\u0639\u0630\u0631 \u0627\u0633\u062a\u0631\u062c\u0627\u0639 \u062a\u0630\u0627\u0643\u0631 MCP: ",
+        })
+
     page_header(
-        "SUIVI DE MAINTENANCE",
-        "Interventions et tickets",
-        "Consultez les interventions récupérées et les tickets ouverts."
+        intervention_text["eyebrow"],
+        intervention_text["title"],
+        intervention_text["description"]
     )
 
     out = st.session_state.get("out")
 
     st.markdown(
-        '<div class="section-heading">Historique des interventions</div>',
+        '<div class="section-heading">' + intervention_text["history"] + '</div>',
         unsafe_allow_html=True
     )
 
@@ -1450,29 +1756,57 @@ elif page == "Interventions":
                 st.markdown(
                     f"""
                     <div class="info-card">
-                        <strong>{html.escape(str(item.get("element_id", "Intervention")))}</strong>
+                        <strong>{html.escape(str(item.get("element_id", intervention_text["intervention"])))}</strong>
                         <p>{html.escape(str(item.get("text", "")))}</p>
                     </div>
                     """,
                     unsafe_allow_html=True
                 )
         else:
-            st.info(
-                "Aucune intervention MCP dans la dernière consultation. "
-                "Pour rechercher l'historique, posez une question explicite "
-                "dans l'Assistant IA."
-            )
+            st.info(intervention_text["no_history"])
     else:
-        st.info("Aucune consultation effectuée pour le moment.")
+        st.info(intervention_text["no_consultation"])
 
     st.divider()
 
     st.markdown(
-        '<div class="section-heading">Tickets ouverts</div>',
+        '<div class="section-heading">' + intervention_text["tickets"] + '</div>',
         unsafe_allow_html=True
     )
 
-    if st.button("Actualiser les tickets", type="primary"):
+    if not st.session_state.get("tickets_loaded"):
+        try:
+            opened = mcp_call("get_open_tickets", {"equipment_id": EQ})
+            st.session_state["tickets_cache"] = opened.get("tickets", [])
+            st.session_state["tickets_loaded"] = True
+            st.session_state["tickets_error"] = None
+        except Exception as e:
+            st.session_state["tickets_error"] = (
+                type(e).__name__ + ": " + str(e)
+            )
+
+    if st.session_state.get("tickets_error"):
+        st.error(intervention_text["load_error"] + st.session_state["tickets_error"])
+    elif st.session_state.get("tickets_loaded"):
+        tickets = st.session_state.get("tickets_cache", [])
+        if tickets:
+            st.dataframe(
+                [
+                    {
+                        intervention_text["ticket"]: item.get("ticket"),
+                        intervention_text["date"]: item.get("date"),
+                        intervention_text["observation"]: item.get("observation"),
+                        intervention_text["status"]: item.get("status"),
+                    }
+                    for item in tickets
+                ],
+                width="stretch",
+                hide_index=True
+            )
+        else:
+            st.info(intervention_text["no_tickets"])
+
+    if st.button(intervention_text["refresh"], type="primary"):
         try:
             opened = mcp_call(
                 "get_open_tickets",
@@ -1481,15 +1815,17 @@ elif page == "Interventions":
 
             tickets = opened.get("tickets", [])
             st.session_state["tickets_cache"] = tickets
+            st.session_state["tickets_loaded"] = True
+            st.session_state["tickets_error"] = None
 
             if tickets:
                 st.dataframe(
                     [
                         {
-                            "Ticket": item.get("ticket"),
-                            "Date": item.get("date"),
-                            "Observation": item.get("observation"),
-                            "Statut": item.get("status")
+                            intervention_text["ticket"]: item.get("ticket"),
+                            intervention_text["date"]: item.get("date"),
+                            intervention_text["observation"]: item.get("observation"),
+                            intervention_text["status"]: item.get("status")
                         }
                         for item in tickets
                     ],
@@ -1497,23 +1833,19 @@ elif page == "Interventions":
                     hide_index=True
                 )
             else:
-                st.success("Aucun ticket ouvert.")
+                st.success(intervention_text["no_tickets"])
 
         except Exception as e:
+            st.session_state["tickets_error"] = type(e).__name__ + ": " + str(e)
             st.error(
-                "Impossible de récupérer les tickets MCP : "
+                intervention_text["retrieve_error"]
                 + type(e).__name__
                 + " : "
                 + str(e)
             )
 
-
     render_ticket_charts(st.session_state.get("tickets_cache", []))
 
-
-# =====================================================
-# PAGE 5 : PARAMETRES
-# =====================================================
 
 elif page == "Simulateur":
     page_header("SIMULATION", "Simulateur de pannes", "Exercice de formation qui rejoue une question dans le véritable assistant documentaire.")

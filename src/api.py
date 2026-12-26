@@ -10,6 +10,7 @@ from fastapi import FastAPI
 from pydantic import BaseModel
 
 import agent
+from darija import is_darija_question, normalize_question
 
 app = FastAPI(title="VigieSAN API")
 
@@ -18,6 +19,7 @@ class AskIn(BaseModel):
     question: str
     user_groups: list[str] = ["technicien"]
     equipment_id: str = "SAN-LAB-2000"
+    response_language: str | None = None
 
 
 import re
@@ -69,7 +71,7 @@ DARIJA_PROMPT = (
 
 def is_darija(text):
     words = re.findall(r"[\w']+", text.lower())
-    return any(w in DARIJA_WORDS for w in words)
+    return is_darija_question(text) or any(w in DARIJA_WORDS for w in words)
 
 
 def darija_to_french(text):
@@ -143,7 +145,8 @@ def _rate_ok(client):
 def _cache_key(body):
     return json.dumps(
         [" ".join(body.question.lower().split()),
-         sorted(body.user_groups), body.equipment_id],
+         sorted(body.user_groups), body.equipment_id,
+         body.response_language],
         ensure_ascii=False)
 
 
@@ -300,12 +303,20 @@ def ask(body: AskIn, request: Request):
 
 def _ask_impl(body: AskIn):
     if is_greeting(body.question):
+        classified = normalize_question(body.question)
+        language = body.response_language or classified["response_language"]
+        if str(language or "").startswith("Darija"):
+            greeting = "Salam! Ana VigieSAN, assistant dyalek f-maintenance SAN. Sowelni 3la documentation."
+        elif language == "English":
+            greeting = "Hello! I am VigieSAN, a documentary assistant for SAN maintenance."
+        elif language == "العربية":
+            greeting = "مرحباً، أنا VigieSAN، مساعد وثائقي لصيانة SAN."
+        else:
+            greeting = "Salam ! Je suis VigieSAN, assistant documentaire pour la maintenance SAN."
         return {
             "answer": {
                 "status": "answered",
-                "answer": ("Salam ! Je suis VigieSAN, assistant documentaire "
-                           "pour la maintenance SAN. Pose ta question, par "
-                           "exemple : Que signifie AL-01 ?"),
+                "answer": greeting,
                 "citations": [],
                 "uncertainties": [],
             },
@@ -313,15 +324,23 @@ def _ask_impl(body: AskIn):
             "mcp_calls": 0,
             "ticket_draft": None,
         }
-    question = body.question
+    original_question = body.question
+    classified = normalize_question(original_question)
+    question = str(classified["query"])
+    response_language = (
+        body.response_language
+        or classified["response_language"]
+    )
     note = None
-    if is_darija(question):
-        question, fr = darija_to_french(question)
-        if fr:
-            note = ("Support experimental du darija : question comprise comme "
-                    "\u00ab " + fr + " \u00bb.")
+    if classified["intent"] is None and is_darija(original_question):
+        question, normalized = darija_to_french(original_question)
+        if normalized:
+            note = ("Support Darija : recherche normalisee comme « "
+                    + normalized + " ». ")
     out = agent.graph.invoke({
         "question": question,
+        "original_question": original_question,
+        "response_language": response_language,
         "user_groups": body.user_groups,
         "equipment_id": body.equipment_id,
     })

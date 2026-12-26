@@ -46,11 +46,14 @@ def _lang_instruction(text, response_language=None):
         return "لغة الإجابة: أجب باللغة العربية. احتفظ بالمعرفات التقنية كما هي."
     if response_language == "Darija (alarmes et historique)":
         return (
-            "LANGUE DE LA REPONSE : réponds en français clair. "
-            "Garde les identifiants techniques tels quels."
+            "LANGUE DE LA REPONSE : reponds en darija marocaine, "
+            "ecrite en alphabet arabe marocain, pas en arabe standard et pas "
+            "en translitteration latine. Garde les termes techniques, codes, "
+            "nombres et citations exactement tels quels. Si les preuves sont "
+            "insuffisantes, dis-le en darija et n'invente aucun fait."
         )
 
-    if response_language == "Espa\u00f1ol (exp\u00e9rimental)":
+    if str(response_language or "").casefold().startswith("espa\u00f1ol"):
         return ("INSTRUCCION DE IDIOMA : escribe TODA la respuesta en espanol, aunque la pregunta y los extractos esten en frances. "
                 "Conserva los identificadores (AL-01, DIAG-FC-01, FIG-02) tal cual.")
     lang = _detect_lang(text)
@@ -180,8 +183,21 @@ def _recover_cited_ids(
     valid_ids = []
 
     for cid in cited_ids:
-        if cid in evidence_by_id and cid not in valid_ids:
-            valid_ids.append(cid)
+        candidate = str(cid).strip()
+
+        # Accepter un identifiant exact meme si le modele
+        # ajoute "ID=", le numero de page ou du texte autour.
+        for element_id in evidence_by_id:
+            pattern = (
+                r"(?<![A-Z0-9_-])"
+                + re.escape(element_id)
+                + r"(?![A-Z0-9_-])"
+            )
+
+            if re.search(pattern, candidate, re.IGNORECASE):
+                if element_id not in valid_ids:
+                    valid_ids.append(element_id)
+                break
 
     if valid_ids:
         return valid_ids
@@ -218,6 +234,66 @@ def _recover_cited_ids(
                     return [e["element_id"]]
 
     return []
+
+
+def _chat_structured(client, messages, options, response_language=None):
+    """Parse a structured model reply, retry one repair, then fail closed."""
+    response = client.chat(
+        model=LLM_MODEL, messages=messages,
+        format=LLMOut.model_json_schema(), options=dict(options),
+    )
+    content = str(getattr(getattr(response, "message", None), "content", "") or "")
+    try:
+        return LLMOut.model_validate_json(content)
+    except Exception:
+        repair_messages = list(messages) + [
+            {"role": "assistant", "content": content[:1600]},
+            {"role": "user", "content": (
+                "La sortie précédente était incomplète ou ne respectait pas le schéma. "
+                "Retourne maintenant un objet JSON complet et valide, sans texte autour. "
+                "Ne change aucun fait et n'ajoute aucune source."
+            )},
+        ]
+        retry_options = dict(options)
+        retry_options["num_predict"] = max(int(retry_options.get("num_predict", 400)), 600)
+        try:
+            repaired = client.chat(
+                model=LLM_MODEL, messages=repair_messages,
+                format=LLMOut.model_json_schema(), options=retry_options,
+            )
+            repaired_content = str(
+                getattr(getattr(repaired, "message", None), "content", "") or ""
+            )
+            return LLMOut.model_validate_json(repaired_content)
+        except Exception:
+            language = str(response_language or "").casefold()
+            if language.startswith("english"):
+                answer = "I couldn't produce a complete, verifiable structured answer."
+            elif language.startswith("espa\u00f1ol"):
+                answer = "No pude generar una respuesta estructurada completa y verificable."
+            elif language.startswith("\u0627"):
+                answer = "تعذر إنشاء إجابة مكتملة وقابلة للتحقق."
+            elif language.startswith("darija"):
+                answer = "Ma qdertch nخرج jawab kamel w m2akked."
+            else:
+                answer = "Je n’ai pas pu produire une réponse structurée complète et vérifiable."
+            if language.startswith("english"):
+                clarification = "Could you rephrase your question?"
+            elif language.startswith("espa\u00f1ol"):
+                clarification = "¿Puede reformular la pregunta?"
+            elif language.startswith("\u0627"):
+                clarification = "هل يمكنك إعادة صياغة سؤالك؟"
+            elif language.startswith("darija"):
+                clarification = "Tqder tsiyeg soualek b tariqa okhra?"
+            else:
+                clarification = "Pouvez-vous reformuler votre question ?"
+            return LLMOut(
+                status="needs_clarification", answer=answer,
+                cited_ids=[], uncertainties=[
+                    "Sortie JSON du modèle invalide après une tentative de réparation."
+                ],
+                clarification_question=clarification,
+            )
 
 
 def ask_llm(question: str, evidence: list[dict], response_language=None, **kw) -> LLMOut:
@@ -262,21 +338,17 @@ def ask_llm(question: str, evidence: list[dict], response_language=None, **kw) -
 
     client = ollama.Client(host=OLLAMA_URL, timeout=240)
 
-    resp = client.chat(
-        model=LLM_MODEL,
-        messages=[
+    messages = [
             {"role": "system", "content": SYSTEM + "\n\n" + _lang_instruction(question, response_language)},
             {"role": "user", "content": user},
-        ],
-        format=LLMOut.model_json_schema(),
-        options={
+        ]
+    result = _chat_structured(
+        client, messages, {
             "temperature": 0,
             "num_ctx": 4096,
             "num_predict": 400,
-        },
+        }, response_language=response_language,
     )
-
-    result = LLMOut.model_validate_json(resp.message.content)
 
     # Recuperation controlee des citations manquantes.
     result.cited_ids = _recover_cited_ids(
@@ -339,7 +411,47 @@ def _unknown_refs(answer, evidence, question=""):
 _ask_llm_base = ask_llm
 
 
-def ask_llm(question, evidence, response_language=None, **kw):
+def _style_experimental_darija(question, evidence, result):
+    """Offer a style-only rewrite; retain the code-built answer on any failed guard."""
+    import os
+    import re
+    from config import OLLAMA_URL
+    model = os.environ.get("VIGIESAN_DARIJA_MODEL", "vigiesan-darija:experimental")
+    try:
+        client = ollama.Client(host=OLLAMA_URL, timeout=35)
+        response = client.chat(
+            model=model,
+            messages=[
+                {"role": "system", "content": (
+                    "Reformule uniquement le style en darija latine. Le texte source ci-dessous "
+                    "est la seule base factuelle. Ne supprime ni ne modifie aucun code, état, "
+                    "action ou identifiant; n'ajoute aucun fait. Retourne uniquement le texte."
+                )},
+                {"role": "user", "content": f"Question: {question}\nTexte source: {result.answer}"},
+            ],
+            options={"temperature": 0, "num_predict": 240},
+        )
+        rewritten = str(response["message"]["content"]).strip()
+        if not rewritten:
+            return result
+        critical = re.compile(r"\b(?:AL[- ]?\d{2}|INC-\d+|DIAG-FC-\d+|FIG-\d+|DISC-\d+)\b", re.I)
+        if set(critical.findall(result.answer)) - set(critical.findall(rewritten)):
+            return result
+        colors = {word for word in ("orange", "rouge", "vert", "red", "green", "naranja", "rojo", "verde") if word.casefold() in result.answer.casefold()}
+        if any(word.casefold() not in rewritten.casefold() for word in colors):
+            return result
+        from fidelity import classify_claims
+        claim_citations = [{"element_id": item} for item in result.cited_ids]
+        claims = classify_claims(rewritten, evidence, claim_citations)
+        if claims and any(row.get("statut") != "Affirmation soutenue par une source" for row in claims):
+            return result
+        result.answer = rewritten
+        return result
+    except Exception:
+        return result
+
+
+def ask_llm(question, evidence, response_language=None, experimental_darija=False, **kw):
     result = _ask_llm_base(question, evidence, response_language=response_language, **kw)
     bad = _unknown_refs(result.answer, evidence, question)
     if bad:
@@ -419,26 +531,32 @@ def ask_llm(question, evidence, response_language=None, **kw):
 # Final wrapper: deterministic alarm facts and bounded Darija bypass LLM.
 _ask_llm_before_deterministic_facts = ask_llm
 
-def ask_llm(question, evidence, response_language=None, **kw):
-    from structured_answers import answer_alarm, answer_history
+def ask_llm(question, evidence, response_language=None, experimental_darija=False, **kw):
+    from structured_answers import answer_alarm, answer_history, answer_hba_check
     localized = answer_alarm(question, evidence, response_language or "Automatique")
     if localized is not None:
-        return LLMOut(**localized)
+        result = LLMOut(**localized)
+        return _style_experimental_darija(question, evidence, result) if experimental_darija and result.status == "answered" else result
+    hba = answer_hba_check(question, evidence, response_language or "Automatique")
+    if hba is not None:
+        result = LLMOut(**hba)
+        return _style_experimental_darija(question, evidence, result) if experimental_darija and result.status == "answered" else result
     history = answer_history(question, evidence, response_language or "Automatique")
     if history is not None:
-        return LLMOut(**history)
+        result = LLMOut(**history)
+        return _style_experimental_darija(question, evidence, result) if experimental_darija and result.status == "answered" else result
     if str(response_language or "").startswith("Darija"):
         from darija import render
         bounded = render(question, evidence)
         if bounded is not None:
             return LLMOut(**bounded)
-        return LLMOut(
-            status="needs_clarification",
-            answer="Je n'ai pas de réponse validée en darija. Cette réponse est en français, pas en darija.",
-            cited_ids=[],
-            uncertainties=["Réponse non rédigée en darija."],
-            clarification_question=None,
+        return _ask_llm_before_deterministic_facts(
+            question, evidence, response_language=response_language,
+            experimental_darija=experimental_darija, **kw,
         )
     return _ask_llm_before_deterministic_facts(
-        question, evidence, response_language=response_language, **kw
+        question, evidence,
+        response_language=response_language,
+        experimental_darija=experimental_darija,
+        **kw
     )

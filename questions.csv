@@ -1,0 +1,61 @@
+﻿question,page
+Qu'est-ce que le SAN-LAB 2000 ?,2
+Combien de contr?leurs poss?de le SAN-LAB 2000 ?,2
+Quel est le r?le des contr?leurs A et B ?,2
+Combien de fabrics Fibre Channel sont utilis?es ?,2
+Comment le stockage est-il expos? aux h?tes ?,2
+Que signifie LUN dans cette architecture ?,2
+Quels ?l?ments doivent ?tre supervis?s ?,2
+Les d?tails RAID sont-ils sp?cifi?s dans le manuel ?,2
+Quelles v?rifications effectuer avant une action modificatrice ?,2
+Le manuel autorise-t-il le remplacement ? chaud des disques ?,2
+Quel est le r?le d'une carte HBA ?,3
+Que signifie WWPN ?,3
+Comment v?rifier l'identit? d'un port Fibre Channel ?,3
+Quel est le r?le du zoning ?,3
+Que contr?le le LUN masking ?,3
+Que signifie MPIO ?,3
+Pourquoi utiliser deux fabrics ind?pendantes ?,3
+Quelles v?rifications effectuer en cas de perte de chemin ?,3
+Pourquoi consulter les journaux de l'h?te ?,3
+Qui doit valider une modification du zoning ?,3
+Quels sympt?mes peuvent indiquer un contr?leur d?grad? ?,4
+Comment v?rifier l'?tat des contr?leurs A et B ?,4
+Quel sympt?me peut indiquer une perte de liaison de l'enceinte ?,4
+Que signifie une pr?-alerte sur un disque ?,4
+Quelles informations v?rifier pour un disque Bxx ?,4
+Quels indicateurs surveiller sur un volume LUN ?,4
+Que faut-il v?rifier avant de traiter DISC-02 ?,4
+Pourquoi examiner une reconstruction en cours ?,4
+Pourquoi une LED disque seule ne suffit-elle pas au diagnostic ?,4
+Faut-il d?clencher automatiquement le remplacement d'un disque ?,4
+Que signifie le code d'alarme AL-01 ?,5
+Que signifie le code d'alarme AL-02 ?,5
+Que signifie le code d'alarme AL-03 ?,5
+Que signifie le code d'alarme AL-04 ?,5
+Que signifie le code d'alarme AL-00 ?,5
+Quelle alarme indique un chemin Fibre Channel d?grad? ?,5
+Quelle alarme correspond ? un disque en pr?-alerte ?,5
+Quelle alarme indique un volume indisponible ?,5
+Quelle alarme concerne une capacit? libre faible ?,5
+Pourquoi un voyant orange ne permet-il pas un diagnostic certain ?,5
+Quelle est la premi?re ?tape de PROC-SAN-01 ?,6
+Quelles informations faut-il enregistrer lors d'une alerte ?,6
+Comment v?rifier le p?rim?tre affect? ?,6
+Pourquoi rechercher les interventions ant?rieures ?,6
+Quelles preuves doivent accompagner le diagnostic ?,6
+Que doit pr?parer l'assistant avant la cr?ation d'un ticket ?,6
+Qui doit approuver la cr?ation effective d'un ticket ?,6
+Dans quelles situations faut-il arr?ter le diagnostic automatis? ?,6
+L'assistant peut-il effectuer un failover ?,6
+Quelles op?rations sont hors du p?rim?tre de MaintiDoc ?,6
+Quel incident concerne une perte temporaire de chemin HBA1 ?,7
+Quel incident concerne le disque B03 ?,7
+Quel incident concerne le volume VOL-DB ?,7
+Quel ?tait le niveau de capacit? de VOL-DB dans INC-125 ?,7
+Quel incident concerne le contr?leur B ?,7
+Quelle est la date de l'incident INC-104 ?,7
+Quelle est la date de l'incident INC-117 ?,7
+Quelle est la date de l'incident INC-125 ?,7
+Quelles preuves sont cit?es dans l'exemple de ticket AL-01 ?,7
+Quel est le statut du ticket pr?sent? en exemple ?,7

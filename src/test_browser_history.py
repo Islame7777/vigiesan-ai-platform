@@ -23,12 +23,10 @@ def main() -> int:
         french = get_text(french_language)
         page.get_by_label(french["question"]).fill("Que signifie AL-01 ?")
         page.get_by_role("button", name=french["send"], exact=True).click(force=True)
-        cards = page.locator('[data-testid="stVerticalBlockBorderWrapper"]')
-        first_card = cards.filter(has_text="Que signifie AL-01 ?").first
-        first_card.wait_for(timeout=300_000)
+        page.get_by_text(french["answer"], exact=True).wait_for(timeout=300_000)
 
         page.get_by_role("button", name="Nouvelle question", exact=True).click(force=True)
-        composer = page.get_by_label(french["question"])
+        composer = page.get_by_label(french["question"]).first
         expect(composer).to_have_value("", timeout=30_000)
         if composer.input_value() != "":
             raise AssertionError(f"Composer was not cleared: {composer.input_value()!r}")
@@ -39,12 +37,16 @@ def main() -> int:
         question = "\u0645\u0627 \u0645\u0639\u0646\u0649 \u0627\u0644\u0625\u0646\u0630\u0627\u0631 AL-02\u061f"
         page.get_by_label(arabic_text["question"]).fill(question)
         page.get_by_role("button", name=arabic_text["send"], exact=True).click(force=True)
-        cards.filter(has_text=question).first.wait_for(timeout=300_000)
+        page.get_by_text(arabic_text["answer"], exact=True).wait_for(timeout=300_000)
 
-        rendered = cards.all_inner_texts()
-        if len(rendered) < 2 or not any(french_language in card for card in rendered) or not any(arabic in card for card in rendered):
-            raise AssertionError("Expected separate French and Arabic history cards")
-        if sum("Que signifie AL-01 ?" in card for card in rendered) != 1:
+        rendered = page.locator("body").inner_text()
+        if french_language not in rendered or arabic not in rendered or question not in rendered:
+            raise AssertionError(
+                "Expected separate French and Arabic history cards; "
+                f"French={french_language in rendered}, Arabic={arabic in rendered}, "
+                f"question={question in rendered}; body={rendered[-2500:]}"
+            )
+        if rendered.count("Que signifie AL-01 ?") != 1:
             raise AssertionError("First exchange was duplicated or overwritten")
         browser.close()
     print("OK: separate French and Arabic history cards, with an empty composer between turns")

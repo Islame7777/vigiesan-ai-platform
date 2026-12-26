@@ -81,14 +81,60 @@ def render_overview_charts(history):
 
 
 def render_ticket_charts(tickets):
-    """Les statuts affichés proviennent directement des tickets MCP."""
+    """Les statuts affich?s proviennent directement des tickets MCP."""
+    language = st.session_state.get("response_language", "Automatique")
+
+    labels = {
+        "status_heading": "Statut des tickets",
+        "status_title": "R?partition des statuts",
+        "all_open": "Tous les tickets retourn?s sont ouverts. Le syst?me ne g?re pas encore la cl?ture.",
+        "no_mcp": "Aucun ticket retourn? par MCP.",
+        "asset_heading": "Tickets par ?quipement",
+        "asset_title": "Volume de tickets par ?quipement",
+        "ticket_axis": "Tickets",
+        "ticket_hover": "%{y} ticket(s)",
+        "no_tickets": "Aucun ticket disponible.",
+        "unspecified": "Non pr?cis?",
+        "not_reported": "non renseign?",
+    }
+
+    if language == "English":
+        labels.update({
+            "status_heading": "Ticket status",
+            "status_title": "Ticket status distribution",
+            "all_open": "All returned tickets are open. The system does not yet support ticket closure.",
+            "no_mcp": "No tickets returned by MCP.",
+            "asset_heading": "Tickets by equipment",
+            "asset_title": "Ticket volume by equipment",
+            "ticket_axis": "Tickets",
+            "ticket_hover": "%{y} ticket(s)",
+            "no_tickets": "No tickets available.",
+            "unspecified": "Not specified",
+            "not_reported": "not reported",
+        })
+
+    elif language == "\u0627\u0644\u0639\u0631\u0628\u064a\u0629":
+        labels.update({
+            "status_heading": "\u062d\u0627\u0644\u0629 \u0627\u0644\u062a\u0630\u0627\u0643\u0631",
+            "status_title": "\u062a\u0648\u0632\u064a\u0639 \u062d\u0627\u0644\u0627\u062a \u0627\u0644\u062a\u0630\u0627\u0643\u0631",
+            "all_open": "\u062c\u0645\u064a\u0639 \u0627\u0644\u062a\u0630\u0627\u0643\u0631 \u0627\u0644\u0645\u0631\u062c\u0639\u0629 \u0645\u0641\u062a\u0648\u062d\u0629. \u0627\u0644\u0646\u0638\u0627\u0645 \u0644\u0627 \u064a\u062f\u0639\u0645 \u0625\u063a\u0644\u0627\u0642 \u0627\u0644\u062a\u0630\u0627\u0643\u0631 \u062d\u0627\u0644\u064a\u0627\u064b.",
+            "no_mcp": "\u0644\u0645 \u064a\u064f\u0631\u062c\u0639 MCP \u0623\u064a \u062a\u0630\u0627\u0643\u0631.",
+            "asset_heading": "\u0627\u0644\u062a\u0630\u0627\u0643\u0631 \u062d\u0633\u0628 \u0627\u0644\u0645\u0639\u062f\u0627\u062a",
+            "asset_title": "\u062d\u062c\u0645 \u0627\u0644\u062a\u0630\u0627\u0643\u0631 \u062d\u0633\u0628 \u0627\u0644\u0645\u0639\u062f\u0627\u062a",
+            "ticket_axis": "\u0627\u0644\u062a\u0630\u0627\u0643\u0631",
+            "ticket_hover": "%{y} \u062a\u0630\u0643\u0631\u0629",
+            "no_tickets": "\u0644\u0627 \u062a\u0648\u062c\u062f \u062a\u0630\u0627\u0643\u0631 \u0645\u062a\u0627\u062d\u0629.",
+            "unspecified": "\u063a\u064a\u0631 \u0645\u062d\u062f\u062f",
+            "not_reported": "\u063a\u064a\u0631 \u0645\u0630\u0643\u0648\u0631",
+        })
+
     rows = tickets or []
     c1, c2 = st.columns(2)
 
     with c1:
-        st.markdown("#### Statut des tickets")
+        st.markdown("#### " + labels["status_heading"])
         if rows:
-            counts = Counter(str(t.get("status") or "non renseigné") for t in rows)
+            counts = Counter(str(t.get("status") or labels["not_reported"]) for t in rows)
             fig = go.Figure(go.Pie(
                 labels=list(counts.keys()),
                 values=list(counts.values()),
@@ -98,33 +144,38 @@ def render_ticket_charts(tickets):
                 textinfo="label+value",
                 hovertemplate="%{label}: %{value}<extra></extra>",
             ))
-            fig.update_layout(title="Répartition des statuts",
-                              showlegend=True)
-            st.plotly_chart(_layout(fig), width="stretch",
-                            config={"displayModeBar": False, "responsive": True})
+            fig.update_layout(title=labels["status_title"], showlegend=True)
+            st.plotly_chart(
+                _layout(fig),
+                width="stretch",
+                config={"displayModeBar": False, "responsive": True}
+            )
             if len(counts) == 1 and "ouvert" in counts:
-                st.caption("Tous les tickets retournés sont ouverts. Le système ne gère pas encore la clôture.")
+                st.caption(labels["all_open"])
         else:
-            st.info("Aucun ticket retourné par MCP.")
+            st.info(labels["no_mcp"])
 
     with c2:
-        st.markdown("#### Tickets par équipement")
+        st.markdown("#### " + labels["asset_heading"])
         if rows:
-            assets = Counter(str(t.get("asset") or "Non précisé") for t in rows)
+            assets = Counter(str(t.get("asset") or labels["unspecified"]) for t in rows)
             fig = go.Figure(go.Bar(
-                x=list(assets.keys()), y=list(assets.values()),
+                x=list(assets.keys()),
+                y=list(assets.values()),
                 marker=dict(color=SAGE, line=dict(color="#FFFEFA", width=1)),
-                text=list(assets.values()), textposition="outside",
-                hovertemplate="%{x}<br>%{y} ticket(s)<extra></extra>",
+                text=list(assets.values()),
+                textposition="outside",
+                hovertemplate="%{x}<br>" + labels["ticket_hover"] + "<extra></extra>",
             ))
-            fig.update_layout(title="Volume de tickets par équipement")
-            fig.update_yaxes(title="Tickets", rangemode="tozero", dtick=1)
-            st.plotly_chart(_layout(fig), width="stretch",
-                            config={"displayModeBar": False, "responsive": True})
+            fig.update_layout(title=labels["asset_title"])
+            fig.update_yaxes(title=labels["ticket_axis"], rangemode="tozero", dtick=1)
+            st.plotly_chart(
+                _layout(fig),
+                width="stretch",
+                config={"displayModeBar": False, "responsive": True}
+            )
         else:
-            st.info("Aucun ticket disponible.")
-
-
+            st.info(labels["no_tickets"])
 def _architecture_figure(title, nodes, edges, height=390):
     """Diagramme vectoriel Plotly : interactif au survol et redimensionnable."""
     xs = [n[1] for n in nodes]
@@ -226,7 +277,7 @@ def render_motion_banner():
 
     document = """<!doctype html>
 <html><head><meta charset="utf-8"><style>
-html,body{margin:0;background:transparent}.vs-motion-wrap{height:86px;width:100%;overflow:hidden;border-radius:16px;background:linear-gradient(110deg,#4A1025,#70283F)}#vs-network{width:100%;height:86px;display:block}
+html,body{margin:0;background:transparent}.vs-motion-wrap{height:120px;width:100%;overflow:hidden;border-radius:16px;background:linear-gradient(110deg,#4A1025,#70283F)}#vs-network{width:100%;height:120px;display:block}
 </style></head><body><div class="vs-motion-wrap"><canvas id="vs-network" aria-label="Animation d\u00e9corative du r\u00e9seau VigieSAN"></canvas></div>
 <script>
 (() => {
@@ -243,7 +294,12 @@ html,body{margin:0;background:transparent}.vs-motion-wrap{height:86px;width:100%
       vx:(Math.random()-.5)*.22, vy:(Math.random()-.5)*.18
     }));
   };
-  const draw = () => {
+  let lastFrame = 0;
+  let running = !document.hidden;
+  const draw = (now) => {
+    if (!running) return;
+    if (now - lastFrame < 1000/30) { requestAnimationFrame(draw); return; }
+    lastFrame = now;
     ctx.clearRect(0,0,w,h);
     for (let i=0;i<pts.length;i++) {
       const p=pts[i]; p.x+=p.vx; p.y+=p.vy;
@@ -258,8 +314,12 @@ html,body{margin:0;background:transparent}.vs-motion-wrap{height:86px;width:100%
     }
     requestAnimationFrame(draw);
   };
-  resize(); window.addEventListener("resize",resize); draw();
+  document.addEventListener("visibilitychange", () => {
+    running = !document.hidden;
+    if (running) { lastFrame = 0; requestAnimationFrame(draw); }
+  });
+  resize(); window.addEventListener("resize",resize); requestAnimationFrame(draw);
 })();
 </script></body></html>"""
     source = "data:text/html;base64," + base64.b64encode(document.encode("utf-8")).decode("ascii")
-    st.iframe(source, height=96)
+    st.iframe(source, height=120)

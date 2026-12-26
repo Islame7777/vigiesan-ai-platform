@@ -20,7 +20,7 @@ IMAGE_COLLECTION = "maintidoc_images"
 
 EMBEDDING_MODEL = "BAAI/bge-m3"
 CLIP_MODEL = "sentence-transformers/clip-ViT-B-32"
-RERANKER_MODEL = "BAAI/bge-reranker-v2-m3"
+RERANKER_MODEL = str(PROJECT_ROOT / "models" / "VigiSAN-reranker")
 
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")
 
